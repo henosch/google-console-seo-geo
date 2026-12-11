@@ -1,5 +1,5 @@
 # --- Stage 1: Build Go backend ---
-FROM golang:1.23-alpine AS go-builder
+FROM golang:1.26-alpine AS go-builder
 
 RUN apk add --no-cache gcc musl-dev
 
@@ -14,7 +14,7 @@ COPY internal/ ./internal/
 RUN CGO_ENABLED=1 GOOS=linux go build -ldflags="-s -w" -o /app/server ./cmd/server
 
 # --- Stage 2: Build Astro frontend ---
-FROM node:20-alpine AS web-builder
+FROM node:22-alpine AS web-builder
 
 WORKDIR /web
 
@@ -23,10 +23,10 @@ RUN npm ci --ignore-scripts
 
 COPY web/ ./
 
-RUN npm run build
+RUN npm run build && npm prune --omit=dev
 
 # --- Stage 3: Production image ---
-FROM alpine:3.20
+FROM alpine:3.22
 
 RUN apk add --no-cache ca-certificates nodejs npm
 
@@ -34,6 +34,8 @@ WORKDIR /app
 
 COPY --from=go-builder /app/server ./server
 COPY --from=web-builder /web/dist ./web/dist
+COPY --from=web-builder /web/node_modules ./web/node_modules
+COPY --from=web-builder /web/package.json ./web/package.json
 
 RUN mkdir -p /app/data
 
