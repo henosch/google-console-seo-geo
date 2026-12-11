@@ -1,0 +1,149 @@
+booltools-seo-crawler – Docker & Caddy setup
+=============================================
+
+[EN] ENGLISH
+------------
+
+What was broken
+  `docker compose up --build` failed, and after that the app was not
+  reachable behind Caddy.
+
+Fixes (commit 9f9f6b2 "Fix Docker build and run behind Caddy")
+  1. Go version: go.mod requires Go >= 1.26.2, the Dockerfile used
+     golang:1.23-alpine  ->  now golang:1.26-alpine.
+  2. Node version (build): Astro 6 requires Node >= 22.12, the Dockerfile
+     used node:20-alpine  ->  now node:22-alpine.
+  3. Node version (runtime): alpine:3.20 ships Node 20  ->  now alpine:3.22
+     (Node 22).
+  4. Missing dependencies: the Astro standalone server needs node_modules
+     at runtime. They are now pruned to production deps
+     (`npm prune --omit=dev`) and copied into the image.
+  5. Port collision: Astro read PORT=8080 and clashed with the Go backend.
+     docker-entrypoint.sh now starts it with `PORT=4321 HOST=0.0.0.0`.
+  6. go mod tidy: gopkg.in/yaml.v3 is now a direct dependency.
+
+Ports / Caddy
+  Caddy itself listens on public port 4321 (HTTPS). The container therefore
+  must NOT publish 4321 on the host. docker-compose.yml now binds the
+  container to localhost only:
+
+      127.0.0.1:8080  -> container 8080   (Go API)
+      127.0.0.1:14321 -> container 4321   (Astro frontend)
+
+  So the app is only reachable via Caddy (HTTPS), not directly.
+
+  Caddyfile block (/etc/caddy/Caddyfile):
+
+      your-domain.example:4321 {
+          handle /api/* {
+              reverse_proxy localhost:8080 {
+                  flush_interval -1      # needed for SSE crawl progress
+              }
+          }
+          handle {
+              reverse_proxy localhost:14321
+          }
+      }
+
+  The browser calls /api/... relative to the domain, so Caddy has to route
+  /api/* to the backend and everything else to the frontend.
+
+  IMPORTANT: the old block pointed the frontend to localhost:4321, i.e. to
+  Caddy itself (a loop). Change it to 14321 and reload:
+
+      sudo sed -i 's|reverse_proxy localhost:4321$|reverse_proxy localhost:14321|' /etc/caddy/Caddyfile
+      sudo caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+      sudo systemctl reload caddy
+
+  The block is marked "BEGIN/END MANAGED booltools-seo-crawler". If the
+  script that writes it runs again, check that it uses 14321.
+
+Start / check
+      cd ~/booltools-seo-crawler/booltools-seo-crawler
+      sudo docker compose up --build -d
+      curl localhost:8080/api/health        # {"status":"ok"}
+      curl -I localhost:14321/              # 200
+      open https://your-domain.example:4321
+
+  If a port is busy (e.g. a leftover `astro dev`):
+      sudo ss -ltnp | grep -E ':(8080|14321)\b'
+      pkill -f "astro dev"
+
+Repository
+  Fork: https://github.com/iDreamJ/booltools-seo-crawler (remote "fork")
+  Upstream: https://github.com/booltools/booltools-seo-crawler (remote "origin")
+
+
+[DE] DEUTSCH
+------------
+
+Was kaputt war
+  `docker compose up --build` ist fehlgeschlagen, und danach war die App
+  hinter Caddy nicht erreichbar.
+
+Korrekturen (Commit 9f9f6b2 "Fix Docker build and run behind Caddy")
+  1. Go-Version: go.mod verlangt Go >= 1.26.2, das Dockerfile nutzte
+     golang:1.23-alpine  ->  jetzt golang:1.26-alpine.
+  2. Node-Version (Build): Astro 6 braucht Node >= 22.12, das Dockerfile
+     nutzte node:20-alpine  ->  jetzt node:22-alpine.
+  3. Node-Version (Laufzeit): alpine:3.20 bringt Node 20 mit  ->  jetzt
+     alpine:3.22 (Node 22).
+  4. Fehlende Abhängigkeiten: Der Astro-Standalone-Server braucht zur
+     Laufzeit node_modules. Diese werden jetzt auf Produktions-Pakete
+     reduziert (`npm prune --omit=dev`) und ins Image kopiert.
+  5. Port-Konflikt: Astro hat PORT=8080 übernommen und kollidierte mit dem
+     Go-Backend. docker-entrypoint.sh startet es jetzt mit
+     `PORT=4321 HOST=0.0.0.0`.
+  6. go mod tidy: gopkg.in/yaml.v3 ist jetzt eine direkte Abhängigkeit.
+
+Ports / Caddy
+  Caddy selbst lauscht öffentlich auf Port 4321 (HTTPS). Der Container darf
+  4321 deshalb NICHT auf dem Host veröffentlichen. docker-compose.yml bindet
+  den Container jetzt nur lokal:
+
+      127.0.0.1:8080  -> Container 8080   (Go-API)
+      127.0.0.1:14321 -> Container 4321   (Astro-Frontend)
+
+  Die App ist damit nur über Caddy (HTTPS) erreichbar, nicht direkt.
+
+  Caddyfile-Block (/etc/caddy/Caddyfile):
+
+      your-domain.example:4321 {
+          handle /api/* {
+              reverse_proxy localhost:8080 {
+                  flush_interval -1      # nötig für SSE-Crawl-Fortschritt
+              }
+          }
+          handle {
+              reverse_proxy localhost:14321
+          }
+      }
+
+  Der Browser ruft /api/... relativ zur Domain auf. Caddy muss deshalb
+  /api/* ans Backend und alles andere ans Frontend leiten.
+
+  WICHTIG: Der alte Block leitete das Frontend an localhost:4321, also an
+  Caddy selbst (Schleife). Auf 14321 ändern und neu laden:
+
+      sudo sed -i 's|reverse_proxy localhost:4321$|reverse_proxy localhost:14321|' /etc/caddy/Caddyfile
+      sudo caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+      sudo systemctl reload caddy
+
+  Der Block ist mit "BEGIN/END MANAGED booltools-seo-crawler" markiert.
+  Falls das Skript, das ihn schreibt, erneut läuft: prüfen, dass es 14321
+  verwendet.
+
+Starten / prüfen
+      cd ~/booltools-seo-crawler/booltools-seo-crawler
+      sudo docker compose up --build -d
+      curl localhost:8080/api/health        # {"status":"ok"}
+      curl -I localhost:14321/              # 200
+      im Browser: https://your-domain.example:4321
+
+  Falls ein Port belegt ist (z. B. ein übrig gebliebenes `astro dev`):
+      sudo ss -ltnp | grep -E ':(8080|14321)\b'
+      pkill -f "astro dev"
+
+Repository
+  Fork: https://github.com/iDreamJ/booltools-seo-crawler (Remote "fork")
+  Original: https://github.com/booltools/booltools-seo-crawler (Remote "origin")
