@@ -41,3 +41,6 @@ temp/
 *.tmp
 *.log
 coverage/
+
+# Local compose override (contains the real domain)
+docker-compose.override.yml

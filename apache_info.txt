@@ -23,9 +23,14 @@ App changes
     site = $SITE_URL (canonical URLs).
   - Dockerfile: ARG BASE_PATH / SITE_URL (build time only).
   - docker-compose.yml: passes BASE_PATH / SITE_URL as build args.
-  - docker-compose.override.yml (local, not committed) sets:
+  - docker-compose.override.yml.example (committed) is a template. Create
+    your local, git-ignored override from it and PUT YOUR REAL DOMAIN in:
+        cp docker-compose.override.yml.example docker-compose.override.yml
+        # edit: SITE_URL: https://<your real domain>
+    It sets:
         BASE_PATH: /seo
-        SITE_URL:  https://your-domain.example
+        SITE_URL:  https://your-domain.example   <- replace with your domain
+    Without the override the image is built for the root path "/".
     If you change the path, rebuild the image: the base is baked in at
     build time.
 
@@ -142,9 +147,15 @@ Warum App-Änderungen nötig waren
     site = $SITE_URL (Canonical-URLs).
   - Dockerfile: ARG BASE_PATH / SITE_URL (nur zur Build-Zeit).
   - docker-compose.yml: reicht BASE_PATH / SITE_URL als Build-Args durch.
-  - docker-compose.override.yml (lokal, nicht committet) setzt:
+  - docker-compose.override.yml.example (committet) ist eine Vorlage. Die
+    lokale, git-ignorierte Override-Datei daraus erzeugen und die ECHTE
+    DOMAIN eintragen:
+        cp docker-compose.override.yml.example docker-compose.override.yml
+        # bearbeiten: SITE_URL: https://<deine echte Domain>
+    Sie setzt:
         BASE_PATH: /seo
-        SITE_URL:  https://your-domain.example
+        SITE_URL:  https://your-domain.example   <- durch deine Domain ersetzen
+    Ohne Override wird das Image für den Root-Pfad "/" gebaut.
     Bei geändertem Pfad das Image neu bauen: die Base ist beim Build fest
     eingebaut.
 
