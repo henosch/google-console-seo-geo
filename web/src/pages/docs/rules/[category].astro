@@ -1,4 +1,5 @@
 ---
+import { withBase } from '../../../lib/base';
 import DocsLayout from '../../../layouts/DocsLayout.astro';
 import { fetchRuleCategories, buildCategoryNav } from '../../../data/rules-api';
 import { getRuleDescription } from '../../../data/rule-descriptions';
@@ -8,7 +9,7 @@ const { categories, error: fetchError } = await fetchRuleCategories();
 const currentCategory = categories.find((cat) => cat.key === category);
 
 if (!currentCategory && !fetchError) {
-  return Astro.redirect('/docs/rules');
+  return Astro.redirect(withBase('/docs/rules'));
 }
 
 const ruleSubItems = buildCategoryNav(categories);
@@ -30,7 +31,7 @@ const ruleSubItems = buildCategoryNav(categories);
         {currentCategory.rules.map((rule) => {
           const detail = getRuleDescription(rule.key);
           return (
-            <a href={`/docs/rules/${category}/${rule.key}`} class="rule-card-link">
+            <a href={withBase(`/docs/rules/${category}/${rule.key}`)} class="rule-card-link">
               <div class="rule-card">
                 <div class="rule-header">
                   <code class="rule-key">{rule.key}</code>
@@ -51,8 +52,8 @@ const ruleSubItems = buildCategoryNav(categories);
             const next = index < categories.length - 1 ? categories[index + 1] : null;
             return (
               <div class="nav-links-row">
-                {previous && <a href={`/docs/rules/${previous.key}`} class="nav-prev">&larr; {previous.label}</a>}
-                {next && <a href={`/docs/rules/${next.key}`} class="nav-next">{next.label} &rarr;</a>}
+                {previous && <a href={withBase(`/docs/rules/${previous.key}`)} class="nav-prev">&larr; {previous.label}</a>}
+                {next && <a href={withBase(`/docs/rules/${next.key}`)} class="nav-next">{next.label} &rarr;</a>}
               </div>
             );
           }

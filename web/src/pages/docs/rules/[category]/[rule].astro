@@ -1,4 +1,5 @@
 ---
+import { withBase } from '../../../../lib/base';
 import DocsLayout from '../../../../layouts/DocsLayout.astro';
 import { fetchRuleCategories, buildCategoryNav, type RuleDefinition } from '../../../../data/rules-api';
 import { getRuleDescription } from '../../../../data/rule-descriptions';
@@ -9,7 +10,7 @@ const currentCategory = categories.find((cat) => cat.key === category);
 const currentRule = currentCategory?.rules.find((r) => r.key === ruleKey);
 
 if ((!currentCategory || !currentRule) && !fetchError) {
-  return Astro.redirect(`/docs/rules/${category || ''}`);
+  return Astro.redirect(withBase(`/docs/rules/${category || ''}`));
 }
 
 const ruleSubItems = buildCategoryNav(categories);
@@ -34,9 +35,9 @@ const nextRule = currentIndex < rulesInCategory.length - 1 ? rulesInCategory[cur
   {currentRule && (
     <>
       <nav class="breadcrumb">
-        <a href="/docs/rules">Rules</a>
+        <a href={withBase('/docs/rules')}>Rules</a>
         <span class="sep">/</span>
-        <a href={`/docs/rules/${category}`}>{currentCategory?.label}</a>
+        <a href={withBase(`/docs/rules/${category}`)}>{currentCategory?.label}</a>
         <span class="sep">/</span>
         <span>{currentRule.label}</span>
       </nav>
@@ -93,12 +94,12 @@ const nextRule = currentIndex < rulesInCategory.length - 1 ? rulesInCategory[cur
       <nav class="rule-nav">
         <div class="nav-links-row">
           {previousRule && (
-            <a href={`/docs/rules/${category}/${previousRule.key}`} class="nav-prev">
+            <a href={withBase(`/docs/rules/${category}/${previousRule.key}`)} class="nav-prev">
               &larr; {previousRule.label}
             </a>
           )}
           {nextRule && (
-            <a href={`/docs/rules/${category}/${nextRule.key}`} class="nav-next">
+            <a href={withBase(`/docs/rules/${category}/${nextRule.key}`)} class="nav-next">
               {nextRule.label} &rarr;
             </a>
           )}

@@ -1,4 +1,5 @@
 ---
+import { withBase } from '../../lib/base';
 import DocsLayout from '../../layouts/DocsLayout.astro';
 
 interface PresetDefinition {
@@ -50,7 +51,7 @@ try {
         <summary>View rules ({preset.ruleKeys.length})</summary>
         <ul class="rule-keys">
           {preset.ruleKeys.map((key) => (
-            <li><a href={`/docs/rules#rule-${key}`}><code>{key}</code></a></li>
+            <li><a href={withBase(`/docs/rules#rule-${key}`)}><code>{key}</code></a></li>
           ))}
         </ul>
       </details>

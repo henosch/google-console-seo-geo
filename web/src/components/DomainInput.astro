@@ -134,6 +134,7 @@
 </section>
 
 <script>
+  import { withBase } from '../lib/base';
   interface RuleDefinition {
     key: string;
     label: string;
@@ -245,7 +246,7 @@
   async function loadRules(): Promise<void> {
     if (rulesLoaded) return;
     try {
-      const response = await fetch('/api/rules');
+      const response = await fetch(withBase('/api/rules'));
       if (!response.ok) throw new Error('Failed to load rules');
       const data: RulesApiResponse = await response.json();
       const { categories, presets } = data;
@@ -456,7 +457,7 @@
         body.urlMapper = urlMapper;
       }
 
-      const response = await fetch('/api/crawl', {
+      const response = await fetch(withBase('/api/crawl'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
@@ -468,7 +469,7 @@
       }
 
       const data = await response.json();
-      window.location.href = `/report/${data.id}`;
+      window.location.href = withBase(`/report/${data.id}`);
     } catch (error) {
       errorDisplay.textContent = error instanceof Error ? error.message : 'Something went wrong';
       errorDisplay.style.display = 'block';

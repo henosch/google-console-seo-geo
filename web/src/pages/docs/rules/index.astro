@@ -1,4 +1,5 @@
 ---
+import { withBase } from '../../../lib/base';
 import DocsLayout from '../../../layouts/DocsLayout.astro';
 import { fetchRuleCategories, buildCategoryNav, type RuleDefinition } from '../../../data/rules-api';
 
@@ -44,7 +45,7 @@ const severityCounts = (rules: RuleDefinition[]) => {
     {categories.map((category) => {
       const counts = severityCounts(category.rules);
       return (
-        <a href={`/docs/rules/${category.key}`} class="category-card">
+        <a href={withBase(`/docs/rules/${category.key}`)} class="category-card">
           <h3>{category.label}</h3>
           <p class="rule-count">{category.rules.length} rules</p>
           <div class="severity-row">

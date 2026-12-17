@@ -1,6 +1,10 @@
 services:
   app:
-    build: .
+    build:
+      context: .
+      args:
+        BASE_PATH: ${BASE_PATH:-/}
+        SITE_URL: ${SITE_URL:-}
     container_name: seo-crawler
     restart: unless-stopped
     ports:

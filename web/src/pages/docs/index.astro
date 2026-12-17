@@ -1,4 +1,5 @@
 ---
+import { withBase } from '../../lib/base';
 import DocsLayout from '../../layouts/DocsLayout.astro';
 ---
 
@@ -7,7 +8,7 @@ import DocsLayout from '../../layouts/DocsLayout.astro';
   <p>A comprehensive, open-source SEO and AI search (GEO) auditing tool. Analyze any website for 130+ checks across technical SEO, on-page optimization, performance, security, structured data, and generative engine optimization.</p>
 
   <div class="docs-screenshot">
-    <img src="/screenshots/home.png" alt="Booltools Seo Crawler — Home page" loading="lazy" />
+    <img src={withBase('/screenshots/home.png')} alt="Booltools Seo Crawler — Home page" loading="lazy" />
     <p class="docs-caption">Home page — enter a domain, pick a rule preset, and start analyzing.</p>
   </div>
 
@@ -27,7 +28,7 @@ import DocsLayout from '../../layouts/DocsLayout.astro';
   <h2>Audit Report</h2>
   <p>After analysis, you get a detailed report with issues grouped by category, severity indicators, and actionable fix recommendations.</p>
   <div class="docs-screenshot">
-    <img src="/screenshots/report.png" alt="Audit report with SEO and GEO scores" loading="lazy" />
+    <img src={withBase('/screenshots/report.png')} alt="Audit report with SEO and GEO scores" loading="lazy" />
     <p class="docs-caption">Audit report — scores, issues by category, affected URLs, and export options.</p>
   </div>
 
@@ -45,13 +46,13 @@ import DocsLayout from '../../layouts/DocsLayout.astro';
 
   <h2>Quick Links</h2>
   <ul>
-    <li><a href="/docs/getting-started">Getting Started</a> — install and run locally</li>
-    <li><a href="/docs/web-ui">Web UI Guide</a> — using the web interface</li>
-    <li><a href="/docs/sdk">CI/CD SDK</a> — integrate into your deployment pipeline</li>
-    <li><a href="/docs/rules">Rules Reference</a> — all 130+ audit rules</li>
-    <li><a href="/docs/presets">Rule Presets</a> — pre-configured rule sets</li>
-    <li><a href="/docs/localhost">Localhost Crawling</a> — test before deploying</li>
-    <li><a href="/docs/api">API Reference</a> — REST API endpoints</li>
+    <li><a href={withBase('/docs/getting-started')}>Getting Started</a> — install and run locally</li>
+    <li><a href={withBase('/docs/web-ui')}>Web UI Guide</a> — using the web interface</li>
+    <li><a href={withBase('/docs/sdk')}>CI/CD SDK</a> — integrate into your deployment pipeline</li>
+    <li><a href={withBase('/docs/rules')}>Rules Reference</a> — all 130+ audit rules</li>
+    <li><a href={withBase('/docs/presets')}>Rule Presets</a> — pre-configured rule sets</li>
+    <li><a href={withBase('/docs/localhost')}>Localhost Crawling</a> — test before deploying</li>
+    <li><a href={withBase('/docs/api')}>API Reference</a> — REST API endpoints</li>
   </ul>
 
   <h2>Frequently Asked Questions</h2>

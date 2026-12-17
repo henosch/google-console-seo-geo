@@ -23,6 +23,11 @@ RUN npm ci --ignore-scripts
 
 COPY web/ ./
 
+# Optional subpath hosting (e.g. /seo). Default "/" = unchanged behaviour.
+ARG BASE_PATH=/
+ARG SITE_URL=
+ENV BASE_PATH=${BASE_PATH} SITE_URL=${SITE_URL}
+
 RUN npm run build && npm prune --omit=dev
 
 # --- Stage 3: Production image ---

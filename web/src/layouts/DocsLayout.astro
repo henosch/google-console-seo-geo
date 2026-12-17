@@ -1,4 +1,5 @@
 ---
+import { withBase } from '../lib/base';
 interface RuleNavItem {
   href: string;
   label: string;
@@ -25,14 +26,14 @@ const { title, description, activeSection, ruleSubItems = [], activeRuleKey } = 
 import Layout from './Layout.astro';
 
 const sections = [
-  { href: '/docs', label: 'Overview', key: 'overview' },
-  { href: '/docs/getting-started', label: 'Getting Started', key: 'getting-started' },
-  { href: '/docs/web-ui', label: 'Web UI Guide', key: 'web-ui' },
-  { href: '/docs/sdk', label: 'CI/CD SDK', key: 'sdk' },
-  { href: '/docs/rules', label: 'Rules Reference', key: 'rules' },
-  { href: '/docs/presets', label: 'Rule Presets', key: 'presets' },
-  { href: '/docs/localhost', label: 'Localhost Crawling', key: 'localhost' },
-  { href: '/docs/api', label: 'API Reference', key: 'api' },
+  { href: withBase('/docs'), label: 'Overview', key: 'overview' },
+  { href: withBase('/docs/getting-started'), label: 'Getting Started', key: 'getting-started' },
+  { href: withBase('/docs/web-ui'), label: 'Web UI Guide', key: 'web-ui' },
+  { href: withBase('/docs/sdk'), label: 'CI/CD SDK', key: 'sdk' },
+  { href: withBase('/docs/rules'), label: 'Rules Reference', key: 'rules' },
+  { href: withBase('/docs/presets'), label: 'Rule Presets', key: 'presets' },
+  { href: withBase('/docs/localhost'), label: 'Localhost Crawling', key: 'localhost' },
+  { href: withBase('/docs/api'), label: 'API Reference', key: 'api' },
 ];
 
 const isRulesSection = activeSection?.startsWith('rules');

@@ -1,0 +1,205 @@
+booltools-seo-crawler – Docker behind Apache under a subpath (/seo)
+====================================================================
+
+[EN] ENGLISH
+------------
+
+Goal
+  Run the Docker image on a host that already runs Apache (no Caddy) and
+  serve it at  https://your-domain.example/seo/  using the existing vhost.
+
+Why app changes were needed
+  Apache selects a vhost by hostname, not by path. A subpath is therefore a
+  routing rule inside an existing vhost. The app used root-relative URLs
+  (/, /docs, /api/..., /report/...), which would break under /seo. It is now
+  built with an Astro base path.
+
+App changes
+  - web/src/lib/base.ts: helper withBase(path) based on BASE_URL.
+  - All links, assets, fetch(), EventSource, location.href and
+    Astro.redirect() use withBase(). With the default base "/" nothing
+    changes compared to upstream.
+  - web/astro.config.mjs: base = $BASE_PATH (default "/"), optional
+    site = $SITE_URL (canonical URLs).
+  - Dockerfile: ARG BASE_PATH / SITE_URL (build time only).
+  - docker-compose.yml: passes BASE_PATH / SITE_URL as build args.
+  - docker-compose.override.yml (local, not committed) sets:
+        BASE_PATH: /seo
+        SITE_URL:  https://your-domain.example
+    If you change the path, rebuild the image: the base is baked in at
+    build time.
+
+Ports (unchanged, loopback only)
+      127.0.0.1:8080   -> container 8080   (Go API)
+      127.0.0.1:14321  -> container 4321   (Astro frontend)
+
+Apache
+  File: /etc/apache2/conf-available/seo-crawler.conf  (see below)
+  Include it from the SSL vhost of your-domain.example:
+
+      Define IN_YOURVHOST_SSL
+      IncludeOptional /etc/apache2/conf-available/seo-crawler.conf
+      UnDefine IN_YOURVHOST_SSL
+
+  Do NOT enable it with a2enconf. conf-enabled is loaded globally, so the
+  ProxyPass rules would apply to every vhost.
+
+  Required modules: proxy, proxy_http, headers, auth_basic.
+
+  seo-crawler.conf:
+
+      <IfDefine IN_YOURVHOST_SSL>
+        ProxyPreserveHost On
+        ProxyTimeout 300
+
+        # API first (longer prefix): /seo/api/* -> backend /api/*
+        ProxyPass        /seo/api/ http://127.0.0.1:8080/api/ flushpackets=on
+        ProxyPassReverse /seo/api/ http://127.0.0.1:8080/api/
+        # UI: keep the /seo prefix (app is built with base=/seo)
+        ProxyPass        /seo/ http://127.0.0.1:14321/seo/
+        ProxyPassReverse /seo/ http://127.0.0.1:14321/seo/
+
+        <Location "/seo">
+          AuthType Basic
+          AuthName "Password Required"
+          AuthUserFile /etc/apache2/.htpasswd
+          <RequireAny>
+            Require ip 192.168.x.0/24
+            <RequireAll>
+              Require expr "reqenv('MM_COUNTRY_CODE') == 'DE'"
+              Require user YOUR_USER
+            </RequireAll>
+          </RequireAny>
+          RequestHeader set X-Forwarded-Proto "https"
+          # The UI loads fonts from Google Fonts; adjust a stricter global CSP
+          Header always set Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self'; frame-ancestors 'self'; form-action 'self'; base-uri 'self'; object-src 'none'"
+        </Location>
+      </IfDefine>
+
+  Adjust the access rules (IP range, country check, user) to your setup.
+  The crawler fetches arbitrary URLs and has no login of its own, so keep
+  it protected.
+
+  Important mappings:
+      /seo/api/health  ->  http://127.0.0.1:8080/api/health   (prefix /seo stripped)
+      /seo/docs        ->  http://127.0.0.1:14321/seo/docs    (prefix kept)
+
+  Make sure no other Location in the same vhost uses /seo.
+
+Build / start
+      cd <repo>
+      docker compose up --build -d
+
+Check
+      curl -sS http://127.0.0.1:8080/api/health            # {"status":"ok"}
+      curl -I  http://127.0.0.1:14321/seo/                 # 200
+      sudo apache2ctl configtest && sudo systemctl reload apache2
+
+  Through Apache, with a source IP allowed by your rules (loopback is
+  usually denied; use the host's LAN IP):
+      curl -sk --resolve your-domain.example:443:<host-lan-ip> \
+           https://your-domain.example/seo/api/health
+      curl -sk --resolve your-domain.example:443:<host-lan-ip> \
+           -X POST https://your-domain.example/seo/api/crawl \
+           -H 'Content-Type: application/json' -d '{"domain":"example.com"}'
+
+  Do not stop at /api/health: run one real crawl and check that the
+  progress stream (SSE) arrives, then the report page and an export.
+
+Rollback
+  Remove the three include lines from the vhost (or restore your backup of
+  the vhost file), then:  sudo apache2ctl configtest && sudo systemctl reload apache2
+  Always back up the vhost file before editing it.
+
+Notes
+  - ModSecurity (if enabled) can interfere with POST requests; test a crawl.
+  - Behind Apache the container must stay bound to 127.0.0.1 so the app is
+    only reachable via the proxy.
+  - If Apache itself runs in a container, 127.0.0.1 is not the Docker host.
+
+
+[DE] DEUTSCH
+------------
+
+Ziel
+  Das Docker-Image auf einem Host betreiben, auf dem bereits Apache läuft
+  (kein Caddy), und unter  https://your-domain.example/seo/  über das
+  vorhandene VHost ausliefern.
+
+Warum App-Änderungen nötig waren
+  Apache wählt ein VHost über den Hostnamen, nicht über den Pfad. Ein
+  Unterpfad ist daher eine Routing-Regel innerhalb eines bestehenden
+  VHosts. Die App nutzte Root-Pfade (/, /docs, /api/..., /report/...), die
+  unter /seo brechen würden. Sie wird jetzt mit einem Astro-Base-Pfad
+  gebaut.
+
+Änderungen an der App
+  - web/src/lib/base.ts: Helfer withBase(path) auf Basis von BASE_URL.
+  - Alle Links, Assets, fetch(), EventSource, location.href und
+    Astro.redirect() nutzen withBase(). Mit der Standard-Base "/" ändert
+    sich gegenüber Upstream nichts.
+  - web/astro.config.mjs: base = $BASE_PATH (Standard "/"), optional
+    site = $SITE_URL (Canonical-URLs).
+  - Dockerfile: ARG BASE_PATH / SITE_URL (nur zur Build-Zeit).
+  - docker-compose.yml: reicht BASE_PATH / SITE_URL als Build-Args durch.
+  - docker-compose.override.yml (lokal, nicht committet) setzt:
+        BASE_PATH: /seo
+        SITE_URL:  https://your-domain.example
+    Bei geändertem Pfad das Image neu bauen: die Base ist beim Build fest
+    eingebaut.
+
+Ports (unverändert, nur Loopback)
+      127.0.0.1:8080   -> Container 8080   (Go-API)
+      127.0.0.1:14321  -> Container 4321   (Astro-Frontend)
+
+Apache
+  Datei: /etc/apache2/conf-available/seo-crawler.conf  (Inhalt siehe EN)
+  Aus dem SSL-VHost von your-domain.example einbinden:
+
+      Define IN_YOURVHOST_SSL
+      IncludeOptional /etc/apache2/conf-available/seo-crawler.conf
+      UnDefine IN_YOURVHOST_SSL
+
+  NICHT mit a2enconf aktivieren. conf-enabled wird global geladen, die
+  ProxyPass-Regeln würden dann in jedem VHost gelten.
+
+  Benötigte Module: proxy, proxy_http, headers, auth_basic.
+
+  Wichtige Zuordnung:
+      /seo/api/health  ->  http://127.0.0.1:8080/api/health   (Präfix /seo entfernt)
+      /seo/docs        ->  http://127.0.0.1:14321/seo/docs    (Präfix bleibt)
+
+  Zugriffsregeln (IP-Bereich, Länderprüfung, Benutzer) an das eigene Setup
+  anpassen. Der Crawler ruft beliebige URLs ab und hat keinen eigenen
+  Login, deshalb geschützt halten. Kein anderer Location-Block im selben
+  VHost darf /seo verwenden.
+
+Bauen / starten
+      cd <repo>
+      docker compose up --build -d
+
+Prüfen
+      curl -sS http://127.0.0.1:8080/api/health            # {"status":"ok"}
+      curl -I  http://127.0.0.1:14321/seo/                 # 200
+      sudo apache2ctl configtest && sudo systemctl reload apache2
+
+  Über Apache mit einer erlaubten Quell-IP (Loopback wird meist abgelehnt,
+  daher die LAN-IP des Hosts verwenden):
+      curl -sk --resolve your-domain.example:443:<host-lan-ip> \
+           https://your-domain.example/seo/api/health
+
+  Nicht bei /api/health aufhören: einen echten Crawl starten und prüfen,
+  dass der Fortschritt (SSE) ankommt, danach Report-Seite und Export.
+
+Zurückbauen
+  Die drei Include-Zeilen aus dem VHost entfernen (oder das Backup der
+  VHost-Datei zurückspielen), dann:
+  sudo apache2ctl configtest && sudo systemctl reload apache2
+  Vor jeder Änderung die VHost-Datei sichern.
+
+Hinweise
+  - ModSecurity (falls aktiv) kann POST-Requests stören: einen Crawl testen.
+  - Der Container muss an 127.0.0.1 gebunden bleiben, damit die App nur über
+    den Proxy erreichbar ist.
+  - Läuft Apache selbst in einem Container, ist 127.0.0.1 nicht der
+    Docker-Host.

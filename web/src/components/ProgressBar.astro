@@ -64,6 +64,7 @@ const { jobId } = Astro.props;
 </div>
 
 <script>
+  import { withBase } from '../lib/base';
   const container = document.getElementById('progress-container')!;
   const jobId = container.dataset.jobId!;
 
@@ -81,7 +82,7 @@ const { jobId } = Astro.props;
   const urlCountBadge = document.getElementById('url-count')!;
   const issuesCountBadge = document.getElementById('issues-count')!;
 
-  const eventSource = new EventSource(`/api/crawl/${jobId}/progress`);
+  const eventSource = new EventSource(withBase(`/api/crawl/${jobId}/progress`));
 
   let firstPageTime = 0;
   const crawledUrls: string[] = [];
@@ -359,22 +360,22 @@ const { jobId } = Astro.props;
   };
 
   async function retryCrawl(): Promise<void> {
-    const reportResponse = await fetch(`/api/report/${jobId}`);
+    const reportResponse = await fetch(withBase(`/api/report/${jobId}`));
     if (!reportResponse.ok) {
-      window.location.href = '/';
+      window.location.href = withBase('/');
       return;
     }
     const reportData = await reportResponse.json();
     const domain = reportData?.job?.domain;
     if (!domain) {
-      window.location.href = '/';
+      window.location.href = withBase('/');
       return;
     }
 
     retryFromProgress.textContent = 'Starting...';
     retryFromProgress.setAttribute('disabled', 'true');
 
-    const crawlResponse = await fetch('/api/crawl', {
+    const crawlResponse = await fetch(withBase('/api/crawl'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ domain }),
@@ -382,9 +383,9 @@ const { jobId } = Astro.props;
 
     if (crawlResponse.ok) {
       const crawlData = await crawlResponse.json();
-      window.location.href = `/report/${crawlData.id}`;
+      window.location.href = withBase(`/report/${crawlData.id}`);
     } else {
-      window.location.href = '/';
+      window.location.href = withBase('/');
     }
   }
 

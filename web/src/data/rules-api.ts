@@ -1,3 +1,4 @@
+import { withBase } from '../lib/base';
 export interface RuleDefinition {
   key: string;
   label: string;
@@ -48,11 +49,11 @@ export function buildCategoryNav(
   categories: RuleCategory[],
 ): CategoryNavItem[] {
   return categories.map((cat) => ({
-    href: `/docs/rules/${cat.key}`,
+    href: withBase(`/docs/rules/${cat.key}`),
     label: cat.label,
     key: cat.key,
     rules: cat.rules.map((rule) => ({
-      href: `/docs/rules/${cat.key}/${rule.key}`,
+      href: withBase(`/docs/rules/${cat.key}/${rule.key}`),
       label: rule.label,
       key: rule.key,
     })),
