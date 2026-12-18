@@ -10,9 +10,18 @@ import (
 
 type BrokenAssetChecker struct{}
 
-func (c *BrokenAssetChecker) Check(result crawler.CrawlResult) []valueobject.AuditRule {
-	var rules []valueobject.AuditRule
+const (
+	maxScriptsChecked     = 30
+	maxStylesheetsChecked = 20
+	maxImagesChecked      = 40
+)
 
+func (c *BrokenAssetChecker) EstimateWork(result crawler.CrawlResult) int {
+	scripts, stylesheets, images := collectUniqueAssets(result)
+	return min(len(scripts), maxScriptsChecked) + min(len(stylesheets), maxStylesheetsChecked) + min(len(images), maxImagesChecked)
+}
+
+func collectUniqueAssets(result crawler.CrawlResult) (map[string]string, map[string]string, map[string]string) {
 	uniqueScripts := make(map[string]string)
 	uniqueStylesheets := make(map[string]string)
 	uniqueImages := make(map[string]string)
@@ -41,11 +50,19 @@ func (c *BrokenAssetChecker) Check(result crawler.CrawlResult) []valueobject.Aud
 		}
 	}
 
+	return uniqueScripts, uniqueStylesheets, uniqueImages
+}
+
+func (c *BrokenAssetChecker) Check(result crawler.CrawlResult) []valueobject.AuditRule {
+	var rules []valueobject.AuditRule
+
+	uniqueScripts, uniqueStylesheets, uniqueImages := collectUniqueAssets(result)
+
 	cache := result.URLStatusCache
 
-	scriptResults := cache.CheckConcurrent(uniqueScripts, 30, 3)
-	cssResults := cache.CheckConcurrent(uniqueStylesheets, 20, 3)
-	imageResults := cache.CheckConcurrent(uniqueImages, 40, 3)
+	scriptResults := cache.CheckConcurrent(uniqueScripts, maxScriptsChecked, 3)
+	cssResults := cache.CheckConcurrent(uniqueStylesheets, maxStylesheetsChecked, 3)
+	imageResults := cache.CheckConcurrent(uniqueImages, maxImagesChecked, 3)
 
 	brokenScripts, brokenScriptDetails := countBrokenAssets(scriptResults, uniqueScripts)
 	brokenCSS, brokenCSSDetails := countBrokenAssets(cssResults, uniqueStylesheets)

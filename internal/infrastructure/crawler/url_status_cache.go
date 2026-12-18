@@ -16,9 +16,16 @@ type URLStatusResult struct {
 }
 
 type URLStatusCache struct {
-	cache  map[string]URLStatusResult
-	mutex  sync.RWMutex
-	client *http.Client
+	cache    map[string]URLStatusResult
+	mutex    sync.RWMutex
+	client   *http.Client
+	progress *WorkProgress
+}
+
+// WithProgress makes CheckConcurrent report each finished URL to progress.
+func (c *URLStatusCache) WithProgress(progress *WorkProgress) *URLStatusCache {
+	c.progress = progress
+	return c
 }
 
 const (
@@ -27,6 +34,10 @@ const (
 	jitterMs      = 200
 	userAgent     = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
 )
+
+// BrowserUserAgent is the User-Agent the crawler sends; checkers that make their
+// own requests should use it too, so sites answer them like the crawl itself.
+const BrowserUserAgent = userAgent
 
 func NewURLStatusCache() *URLStatusCache {
 	transport := &http.Transport{
@@ -184,6 +195,7 @@ func (c *URLStatusCache) CheckConcurrent(urls map[string]string, maxCheck int, c
 			defer func() { <-semaphore }()
 
 			result := c.Check(url)
+			c.progress.Done(1)
 			mutex.Lock()
 			results[url] = result
 			mutex.Unlock()

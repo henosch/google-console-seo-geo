@@ -26,6 +26,9 @@ type ProgressEvent struct {
 	CurrentURL      string      `json:"currentUrl,omitempty"`
 	Message         string      `json:"message,omitempty"`
 	PageIssues      []PageIssue `json:"pageIssues,omitempty"`
+	// Site-level analysis progress (work units, mostly HTTP checks).
+	AnalysisDone  int `json:"analysisDone,omitempty"`
+	AnalysisTotal int `json:"analysisTotal,omitempty"`
 }
 
 func (e ProgressEvent) IsTerminal() bool {

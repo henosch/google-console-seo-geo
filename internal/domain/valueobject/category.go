@@ -19,6 +19,9 @@ const (
 	CategoryDuplicateContent     Category = "duplicate_content"
 	CategoryGEO                  Category = "geo"
 	CategoryAgentReadiness       Category = "agent_readiness"
+	// CategoryAds covers ad monetization readiness (ads.txt, consent, AdSense
+	// crawler). Like GEO it is reported separately and not part of the SEO score.
+	CategoryAds Category = "ads"
 )
 
 func (c Category) IsValid() bool {
@@ -27,7 +30,7 @@ func (c Category) IsValid() bool {
 		CategoryStructuredData, CategorySecurity, CategoryAccessibility,
 		CategorySocial, CategoryMobile, CategoryURLStructure,
 		CategoryInternationalization, CategoryEEAT, CategoryContent,
-		CategoryDuplicateContent, CategoryGEO, CategoryAgentReadiness:
+		CategoryDuplicateContent, CategoryGEO, CategoryAgentReadiness, CategoryAds:
 		return true
 	}
 	return false
@@ -51,6 +54,7 @@ func (c Category) Label() string {
 		CategoryDuplicateContent:     "Duplicate Content",
 		CategoryGEO:                  "GEO (AI Search)",
 		CategoryAgentReadiness:       "Agent Readiness",
+		CategoryAds:                  "Ads & AdSense",
 	}
 	if label, exists := labels[c]; exists {
 		return label
@@ -64,7 +68,7 @@ func AllCategories() []Category {
 		CategoryStructuredData, CategorySecurity, CategoryAccessibility,
 		CategorySocial, CategoryMobile, CategoryURLStructure,
 		CategoryInternationalization, CategoryEEAT, CategoryContent,
-		CategoryDuplicateContent, CategoryGEO, CategoryAgentReadiness,
+		CategoryDuplicateContent, CategoryGEO, CategoryAgentReadiness, CategoryAds,
 	}
 }
 

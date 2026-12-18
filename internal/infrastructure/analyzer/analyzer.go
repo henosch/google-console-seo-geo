@@ -3,6 +3,7 @@ package analyzer
 import (
 	"github.com/booltools/booltools-seo-crawler/internal/domain/valueobject"
 	"github.com/booltools/booltools-seo-crawler/internal/infrastructure/analyzer/rules/accessibility"
+	"github.com/booltools/booltools-seo-crawler/internal/infrastructure/analyzer/rules/ads"
 	"github.com/booltools/booltools-seo-crawler/internal/infrastructure/analyzer/rules/agent_readiness"
 	"github.com/booltools/booltools-seo-crawler/internal/infrastructure/analyzer/rules/content"
 	"github.com/booltools/booltools-seo-crawler/internal/infrastructure/analyzer/rules/duplicate_content"
@@ -69,6 +70,7 @@ func NewSiteAnalyzer() *SiteAnalyzer {
 	registry.RegisterSiteChecker(&geo.CitabilityChecker{})
 	registry.RegisterSiteChecker(&geo.EntityAuthorityChecker{})
 	registry.RegisterSiteChecker(&geo.AIFriendlyChecker{})
+	registry.RegisterSiteChecker(&geo.AuthorEntityChecker{})
 	registry.RegisterSiteChecker(&eeat.EEATSiteChecker{})
 	registry.RegisterSiteChecker(&duplicate_content.DuplicateContentChecker{})
 	registry.RegisterSiteChecker(&internationalization.HreflangReciprocityChecker{})
@@ -78,6 +80,7 @@ func NewSiteAnalyzer() *SiteAnalyzer {
 	registry.RegisterSiteChecker(&agent_readiness.BotControlChecker{})
 	registry.RegisterSiteChecker(&agent_readiness.ProtocolChecker{})
 	registry.RegisterSiteChecker(&agent_readiness.CommerceChecker{})
+	registry.RegisterSiteChecker(&ads.AdsChecker{})
 
 	return &SiteAnalyzer{registry: registry}
 }
@@ -110,9 +113,26 @@ func filterNoindexRules(rules []valueobject.AuditRule) []valueobject.AuditRule {
 func (a *SiteAnalyzer) AnalyzeSite(result crawler.CrawlResult) []valueobject.AuditRule {
 	var allRules []valueobject.AuditRule
 
-	for _, checker := range a.registry.SiteCheckers() {
+	checkers := a.registry.SiteCheckers()
+	// Each checker counts one unit for finishing, plus its estimated requests.
+	estimates := make([]int, len(checkers))
+	total := 0
+	for index, checker := range checkers {
+		estimates[index] = 1
+		if estimator, ok := checker.(WorkEstimator); ok {
+			estimates[index] += estimator.EstimateWork(result)
+		}
+		total += estimates[index]
+	}
+	result.Progress.SetTotal(total)
+
+	expected := 0
+	for index, checker := range checkers {
 		rules := checker.Check(result)
 		allRules = append(allRules, rules...)
+		expected += estimates[index]
+		result.Progress.Done(1)
+		result.Progress.AtLeast(expected)
 	}
 
 	return allRules

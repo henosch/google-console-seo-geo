@@ -46,6 +46,16 @@ type sitemapLocation struct {
 	Lastmod string `xml:"lastmod"`
 }
 
+const maxSitemapURLsChecked = 30
+
+func (c *SitemapChecker) EstimateWork(result crawler.CrawlResult) int {
+	if result.SitemapXML == "" {
+		return 0
+	}
+	var discard []valueobject.AuditRule
+	return min(len(c.parseSitemapURLs(result.SitemapXML, &discard)), maxSitemapURLsChecked)
+}
+
 func (c *SitemapChecker) Check(result crawler.CrawlResult) []valueobject.AuditRule {
 	var rules []valueobject.AuditRule
 
@@ -223,8 +233,8 @@ func (c *SitemapChecker) checkSitemapURLsReachable(urls []sitemapURL, result cra
 		return
 	}
 
-	maxToCheck := min(len(urls), 30)
-	noRedirectCache := crawler.NewURLStatusCacheNoRedirect()
+	maxToCheck := min(len(urls), maxSitemapURLsChecked)
+	noRedirectCache := crawler.NewURLStatusCacheNoRedirect().WithProgress(result.Progress)
 
 	urlMap := make(map[string]string, maxToCheck)
 	for i, entry := range urls {

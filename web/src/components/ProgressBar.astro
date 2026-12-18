@@ -118,6 +118,56 @@ const { jobId } = Astro.props;
     return `${hours}h ${remainingMinutes}m`;
   }
 
+  // ── Remaining time for the site-level analysis ──
+  // The backend reports work units (mostly HTTP checks) every 2s. The rate since
+  // the analysis started gives an estimate; between events we count down locally.
+  let analysisStartTime = 0;
+  let analysisStartDone = 0;
+  let analysisDeadline = 0;
+  let analysisCountdown: ReturnType<typeof setInterval> | null = null;
+
+  function renderAnalysisCountdown(): void {
+    if (analysisDeadline === 0) {
+      etaDisplay.textContent = 'estimating…';
+      return;
+    }
+    const secondsLeft = (analysisDeadline - Date.now()) / 1000;
+    etaDisplay.textContent = secondsLeft > 1 ? '~' + formatEta(secondsLeft) : 'finishing…';
+  }
+
+  function stopAnalysisCountdown(): void {
+    if (analysisCountdown) clearInterval(analysisCountdown);
+    analysisCountdown = null;
+  }
+
+  function updateAnalysisEta(done: number, total: number): void {
+    if (total <= 0) {
+      progressBar.style.width = '100%';
+      renderAnalysisCountdown();
+      return;
+    }
+    progressBar.style.width = `${Math.max(3, Math.min(100, (done / total) * 100))}%`;
+
+    const now = Date.now();
+    if (analysisStartTime === 0) {
+      analysisStartTime = now;
+      analysisStartDone = done;
+    }
+    const elapsedSeconds = (now - analysisStartTime) / 1000;
+    const progressed = done - analysisStartDone;
+    if (elapsedSeconds >= 3 && progressed > 0) {
+      const secondsLeft = (total - done) / (progressed / elapsedSeconds);
+      const estimate = now + secondsLeft * 1000;
+      // Smooth so the countdown does not jump with every bursty update.
+      analysisDeadline = analysisDeadline === 0 ? estimate : analysisDeadline * 0.6 + estimate * 0.4;
+    }
+
+    if (!analysisCountdown) {
+      analysisCountdown = setInterval(renderAnalysisCountdown, 1000);
+    }
+    renderAnalysisCountdown();
+  }
+
   function escapeHtml(text: string): string {
     const div = document.createElement('div');
     div.textContent = text;
@@ -268,11 +318,10 @@ const { jobId } = Astro.props;
     }
 
     if (data.status === 'analyzing') {
-      progressBar.style.width = '100%';
       progressBar.classList.add('bar-analyzing');
-      etaDisplay.textContent = 'finalizing';
       currentUrlElement.textContent = 'site-level checks';
-      currentUrlElement.title = 'Checking broken links, assets, sitemaps, security headers...';
+      currentUrlElement.title = 'Checking broken links, assets, sitemaps, redirects...';
+      updateAnalysisEta(data.analysisDone || 0, data.analysisTotal || 0);
     } else if (crawled > 2 && total > 0 && firstPageTime > 0) {
       progressBar.classList.remove('bar-analyzing');
       const elapsed = (Date.now() - firstPageTime) / 1000;
@@ -302,6 +351,10 @@ const { jobId } = Astro.props;
     if (total > 0 && data.status !== 'analyzing') {
       const percent = Math.min((crawled / total) * 100, 100);
       progressBar.style.width = `${percent}%`;
+    }
+
+    if (data.status === 'completed' || data.status === 'failed') {
+      stopAnalysisCountdown();
     }
 
     if (data.status === 'completed') {

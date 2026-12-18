@@ -3,6 +3,7 @@ package technical
 import (
 	"fmt"
 	"net/http"
+	"sync"
 	"time"
 
 	"github.com/booltools/booltools-seo-crawler/internal/domain/valueobject"
@@ -11,10 +12,20 @@ import (
 
 type RedirectChecker struct{}
 
+const (
+	maxRedirectPagesChecked  = 50
+	redirectCheckConcurrency = 5
+)
+
+func (c *RedirectChecker) EstimateWork(result crawler.CrawlResult) int {
+	return min(len(result.Pages), maxRedirectPagesChecked)
+}
+
 func (c *RedirectChecker) Check(result crawler.CrawlResult) []valueobject.AuditRule {
 	var rules []valueobject.AuditRule
 
-	client := &http.Client{
+	// Counts hops; never follows more than 10.
+	followClient := &http.Client{
 		Timeout: 10 * time.Second,
 		CheckRedirect: func(request *http.Request, via []*http.Request) error {
 			if len(via) >= 10 {
@@ -23,53 +34,69 @@ func (c *RedirectChecker) Check(result crawler.CrawlResult) []valueobject.AuditR
 			return nil
 		},
 	}
+	// Returns the first response as is, to read the initial redirect status.
+	noFollowClient := &http.Client{
+		Timeout: 10 * time.Second,
+		CheckRedirect: func(request *http.Request, via []*http.Request) error {
+			return http.ErrUseLastResponse
+		},
+	}
 
+	var mutex sync.Mutex
+	var waitGroup sync.WaitGroup
+	semaphore := make(chan struct{}, redirectCheckConcurrency)
 	redirectChains := 0
 	temporaryRedirects := 0
-	maxChecked := min(len(result.Pages), 50)
 
-	for _, page := range result.Pages[:maxChecked] {
-		response, err := client.Head(page.URL)
-		if err != nil {
-			continue
-		}
-		response.Body.Close()
+	for _, page := range result.Pages[:min(len(result.Pages), maxRedirectPagesChecked)] {
+		waitGroup.Add(1)
+		go func(pageURL string) {
+			defer waitGroup.Done()
+			defer result.Progress.Done(1)
+			semaphore <- struct{}{}
+			defer func() { <-semaphore }()
 
-		if response.Request.URL.String() != page.URL {
-			chainLength := 0
-			tempRedirect := false
-
-			checkClient := &http.Client{
-				Timeout: 10 * time.Second,
-				CheckRedirect: func(request *http.Request, via []*http.Request) error {
-					chainLength = len(via)
-					return nil
-				},
+			hops := 0
+			request, err := http.NewRequest(http.MethodHead, pageURL, nil)
+			if err != nil {
+				return
+			}
+			request.Header.Set("User-Agent", crawlerUserAgent)
+			clientWithCounter := *followClient
+			clientWithCounter.CheckRedirect = func(redirectRequest *http.Request, via []*http.Request) error {
+				hops = len(via)
+				return followClient.CheckRedirect(redirectRequest, via)
+			}
+			response, err := clientWithCounter.Do(request)
+			if err != nil {
+				return
+			}
+			response.Body.Close()
+			if hops == 0 {
+				return
 			}
 
-			headResp, headErr := checkClient.Head(page.URL)
-			if headErr == nil {
-				headResp.Body.Close()
+			isTemporary := false
+			initialRequest, err := http.NewRequest(http.MethodHead, pageURL, nil)
+			if err == nil {
+				initialRequest.Header.Set("User-Agent", crawlerUserAgent)
+				if initialResponse, err := noFollowClient.Do(initialRequest); err == nil {
+					initialResponse.Body.Close()
+					isTemporary = initialResponse.StatusCode == http.StatusFound || initialResponse.StatusCode == http.StatusTemporaryRedirect
+				}
 			}
 
-			if chainLength > 1 {
+			mutex.Lock()
+			defer mutex.Unlock()
+			if hops > 1 {
 				redirectChains++
 			}
-
-			initialResp, initialErr := http.DefaultTransport.RoundTrip(&http.Request{
-				Method: "HEAD",
-				URL:    response.Request.URL,
-			})
-			if initialErr == nil {
-				if initialResp.StatusCode == 302 || initialResp.StatusCode == 307 {
-					tempRedirect = true
-					temporaryRedirects++
-				}
-				initialResp.Body.Close()
+			if isTemporary {
+				temporaryRedirects++
 			}
-			_ = tempRedirect
-		}
+		}(page.URL)
 	}
+	waitGroup.Wait()
 
 	chainRule := valueobject.NewAuditRule("redirect_chains", valueobject.CategoryTechnical, valueobject.SeverityMedium)
 	if redirectChains > 0 {
@@ -96,9 +123,4 @@ func (c *RedirectChecker) Check(result crawler.CrawlResult) []valueobject.AuditR
 	return rules
 }
 
-func min(a, b int) int {
-	if a < b {
-		return a
-	}
-	return b
-}
+const crawlerUserAgent = crawler.BrowserUserAgent

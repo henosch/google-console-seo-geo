@@ -68,10 +68,13 @@ type CrawlResult struct {
 	SitemapXML     string
 	LlmsTxt        string
 	LlmsFullTxt    string
+	AdsTxt         string
 	Domain         string
 	BaseURL        string
 	URLStatusCache *URLStatusCache
 	URLMapper      []valueobject.URLMapping
+	// Progress, if set, receives work units during the site-level analysis.
+	Progress       *WorkProgress
 	AgentReadiness AgentReadinessData
 }
 
@@ -461,6 +464,7 @@ func fetchSiteFiles(baseURL string, result *CrawlResult) {
 		"/sitemap.xml":   &result.SitemapXML,
 		"/llms.txt":      &result.LlmsTxt,
 		"/llms-full.txt": &result.LlmsFullTxt,
+		"/ads.txt":       &result.AdsTxt,
 	}
 
 	var waitGroup sync.WaitGroup

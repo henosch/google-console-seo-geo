@@ -2,8 +2,10 @@ package queue
 
 import (
 	"context"
+	"fmt"
 	"log"
 	"sync"
+	"time"
 
 	"github.com/booltools/booltools-seo-crawler/internal/domain/entity"
 	"github.com/booltools/booltools-seo-crawler/internal/domain/repository"
@@ -181,7 +183,7 @@ func (wp *WorkerPool) processJob(workerID int, job *entity.CrawlJob) {
 		Message:         "Checking broken links, assets, sitemaps, security headers...",
 	})
 
-	siteRules := filterRulesBySelection(wp.siteAnalyzer.AnalyzeSite(*crawlResult), job)
+	siteRules := filterRulesBySelection(wp.analyzeSiteWithProgress(job, crawlResult, totalIssues), job)
 	allRules = append(allRules, siteRules...)
 
 	siteAudit, _ := entity.NewPageAudit(job.ID, targetURL, 200, 0)
@@ -213,6 +215,50 @@ func (wp *WorkerPool) processJob(workerID int, job *entity.CrawlJob) {
 
 	log.Printf("[worker %d] completed job %s: %d pages, %d issues, SEO: %.1f, GEO: %.1f",
 		workerID, job.ID, job.PagesCrawled, totalIssues, seoScore.Overall, geoScore.Overall)
+}
+
+// analyzeSiteWithProgress runs the site-level checks and publishes their progress
+// every 2 seconds, so the UI can show how far they are and estimate the rest.
+func (wp *WorkerPool) analyzeSiteWithProgress(job *entity.CrawlJob, crawlResult *crawler.CrawlResult, issuesFound int) []valueobject.AuditRule {
+	progress := crawler.NewWorkProgress()
+	crawlResult.Progress = progress
+	if crawlResult.URLStatusCache != nil {
+		crawlResult.URLStatusCache.WithProgress(progress)
+	}
+
+	stop := make(chan struct{})
+	finished := make(chan struct{})
+	go func() {
+		defer close(finished)
+		ticker := time.NewTicker(2 * time.Second)
+		defer ticker.Stop()
+		for {
+			select {
+			case <-stop:
+				return
+			case <-ticker.C:
+				done, total := progress.Snapshot()
+				if total == 0 {
+					continue
+				}
+				wp.progressBroker.Publish(ProgressEvent{
+					JobID:           job.ID,
+					Status:          string(entity.CrawlStatusAnalyzing),
+					PagesCrawled:    job.PagesCrawled,
+					TotalDiscovered: job.PagesCrawled,
+					IssuesFound:     issuesFound,
+					Message:         fmt.Sprintf("Site-level checks: %d of %d steps done", done, total),
+					AnalysisDone:    done,
+					AnalysisTotal:   total,
+				})
+			}
+		}
+	}()
+
+	rules := wp.siteAnalyzer.AnalyzeSite(*crawlResult)
+	close(stop)
+	<-finished
+	return rules
 }
 
 func filterRulesBySelection(rules []valueobject.AuditRule, job *entity.CrawlJob) []valueobject.AuditRule {

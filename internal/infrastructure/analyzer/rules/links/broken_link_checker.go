@@ -24,31 +24,24 @@ var antiBotDomains = []string{
 
 type BrokenLinkChecker struct{}
 
+const (
+	maxInternalLinksChecked = 50
+	maxExternalLinksChecked = 30
+)
+
+func (c *BrokenLinkChecker) EstimateWork(result crawler.CrawlResult) int {
+	internal, external := collectUniqueLinks(result)
+	return min(len(internal), maxInternalLinksChecked) + min(len(external), maxExternalLinksChecked)
+}
+
 func (c *BrokenLinkChecker) Check(result crawler.CrawlResult) []valueobject.AuditRule {
 	var rules []valueobject.AuditRule
 
-	uniqueInternalLinks := make(map[string]string)
-	uniqueExternalLinks := make(map[string]string)
-
-	for _, page := range result.Pages {
-		for _, link := range page.InternalLinks {
-			if _, exists := uniqueInternalLinks[link.URL]; !exists {
-				uniqueInternalLinks[link.URL] = page.URL
-			}
-		}
-		for _, link := range page.ExternalLinks {
-			if isNonHTTPScheme(link.URL) || isAntiBotDomain(link.URL) {
-				continue
-			}
-			if _, exists := uniqueExternalLinks[link.URL]; !exists {
-				uniqueExternalLinks[link.URL] = page.URL
-			}
-		}
-	}
+	uniqueInternalLinks, uniqueExternalLinks := collectUniqueLinks(result)
 
 	cache := result.URLStatusCache
-	brokenInternal, brokenInternalDetails := checkLinksWithCache(cache, uniqueInternalLinks, 50, 3)
-	brokenExternal, brokenExternalDetails := checkLinksWithCache(cache, uniqueExternalLinks, 30, 3)
+	brokenInternal, brokenInternalDetails := checkLinksWithCache(cache, uniqueInternalLinks, maxInternalLinksChecked, 3)
+	brokenExternal, brokenExternalDetails := checkLinksWithCache(cache, uniqueExternalLinks, maxExternalLinksChecked, 3)
 
 	internalRule := valueobject.NewAuditRule("broken_internal_links", valueobject.CategoryLinks, valueobject.SeverityHigh)
 	if brokenInternal > 0 {
@@ -79,6 +72,28 @@ func (c *BrokenLinkChecker) Check(result crawler.CrawlResult) []valueobject.Audi
 	rules = append(rules, externalRule)
 
 	return rules
+}
+
+func collectUniqueLinks(result crawler.CrawlResult) (map[string]string, map[string]string) {
+	uniqueInternalLinks := make(map[string]string)
+	uniqueExternalLinks := make(map[string]string)
+
+	for _, page := range result.Pages {
+		for _, link := range page.InternalLinks {
+			if _, exists := uniqueInternalLinks[link.URL]; !exists {
+				uniqueInternalLinks[link.URL] = page.URL
+			}
+		}
+		for _, link := range page.ExternalLinks {
+			if isNonHTTPScheme(link.URL) || isAntiBotDomain(link.URL) {
+				continue
+			}
+			if _, exists := uniqueExternalLinks[link.URL]; !exists {
+				uniqueExternalLinks[link.URL] = page.URL
+			}
+		}
+	}
+	return uniqueInternalLinks, uniqueExternalLinks
 }
 
 func checkLinksWithCache(cache *crawler.URLStatusCache, links map[string]string, maxCheck int, concurrency int) (int, []string) {

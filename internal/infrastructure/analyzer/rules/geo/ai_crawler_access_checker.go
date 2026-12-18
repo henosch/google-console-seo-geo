@@ -13,6 +13,7 @@ type botConfig struct {
 	name           string
 	shouldAllow    bool
 	recommendation string
+	severity       valueobject.Severity // empty = high
 }
 
 func (c *AICrawlerAccessChecker) Check(result crawler.CrawlResult) []valueobject.AuditRule {
@@ -37,14 +38,40 @@ func (c *AICrawlerAccessChecker) Check(result crawler.CrawlResult) []valueobject
 			recommendation: "Allow Claude-SearchBot in robots.txt to be referenced in Claude search answers.",
 		},
 		{
-			name:           "Google-Extended",
-			shouldAllow:    true,
-			recommendation: "Allow Google-Extended in robots.txt to be featured in Gemini and Google AI Overviews.",
+			name:        "Google-Extended",
+			shouldAllow: true,
+			// Per Google, Google-Extended does not affect Google Search (incl. AI Overviews);
+			// it only controls use for Gemini training and grounding.
+			recommendation: "Allow Google-Extended if your content may be used to train and ground Gemini models. It does not affect Google Search or AI Overviews.",
+			severity:       valueobject.SeverityMedium,
 		},
 		{
 			name:           "Applebot",
 			shouldAllow:    true,
 			recommendation: "Allow Applebot in robots.txt for Apple search and Siri integrations.",
+		},
+		{
+			name:           "Bingbot",
+			shouldAllow:    true,
+			recommendation: "Allow Bingbot in robots.txt. Bing's index feeds Microsoft Copilot and is used by ChatGPT search; blocking it removes you from those answers.",
+		},
+		{
+			name:           "ChatGPT-User",
+			shouldAllow:    true,
+			recommendation: "Allow ChatGPT-User in robots.txt so ChatGPT can open your pages when a user asks about them.",
+			severity:       valueobject.SeverityMedium,
+		},
+		{
+			name:           "Claude-User",
+			shouldAllow:    true,
+			recommendation: "Allow Claude-User in robots.txt so Claude can fetch your pages when a user asks about them.",
+			severity:       valueobject.SeverityMedium,
+		},
+		{
+			name:           "Perplexity-User",
+			shouldAllow:    true,
+			recommendation: "Allow Perplexity-User in robots.txt so Perplexity can fetch your pages when a user asks about them.",
+			severity:       valueobject.SeverityMedium,
 		},
 	}
 
@@ -62,7 +89,11 @@ func (c *AICrawlerAccessChecker) Check(result crawler.CrawlResult) []valueobject
 	}
 
 	for _, bot := range searchBots {
-		rule := valueobject.NewAuditRule("geo_crawler_"+strings.ToLower(bot.name), valueobject.CategoryGEO, valueobject.SeverityHigh)
+		severity := bot.severity
+		if severity == "" {
+			severity = valueobject.SeverityHigh
+		}
+		rule := valueobject.NewAuditRule("geo_crawler_"+strings.ToLower(bot.name), valueobject.CategoryGEO, severity)
 
 		if robotsTxt == "" {
 			rule.Warn(

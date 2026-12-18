@@ -25,8 +25,10 @@ func (c *ImageChecker) Check(page crawler.PageData) []valueobject.AuditRule {
 	var missingDimensionURLs []string
 	var nonModernFormatURLs []string
 	var missingLazyLoadURLs []string
+	var lazyLCPCandidates []string
+	var highPriorityURLs []string
 
-	for _, image := range images {
+	for index, image := range images {
 		if image.Alt == "" {
 			missingAltURLs = append(missingAltURLs, image.URL)
 		} else {
@@ -46,8 +48,21 @@ func (c *ImageChecker) Check(page crawler.PageData) []valueobject.AuditRule {
 			nonModernFormatURLs = append(nonModernFormatURLs, image.URL)
 		}
 
-		isAboveFold := image.FetchPriority == "high" || image.Loading == "eager"
-		if image.Loading != "lazy" && !isAboveFold {
+		isHighPriority := strings.EqualFold(image.FetchPriority, "high")
+		isLazy := strings.EqualFold(image.Loading, "lazy")
+		if isHighPriority {
+			highPriorityURLs = append(highPriorityURLs, image.URL)
+		}
+
+		// The first image is the most likely LCP element (hero/logo above the fold):
+		// web.dev advises never to lazy-load it, so it is exempt from the lazy rule.
+		isLikelyLCP := index == 0
+		if isLazy && (isLikelyLCP || isHighPriority) {
+			lazyLCPCandidates = append(lazyLCPCandidates, image.URL)
+		}
+
+		isAboveFold := isLikelyLCP || isHighPriority || strings.EqualFold(image.Loading, "eager")
+		if !isLazy && !isAboveFold {
 			missingLazyLoadURLs = append(missingLazyLoadURLs, image.URL)
 		}
 	}
@@ -103,6 +118,32 @@ func (c *ImageChecker) Check(page crawler.PageData) []valueobject.AuditRule {
 		formatRule.Pass("All images use modern formats")
 	}
 	rules = append(rules, formatRule)
+
+	lcpRule := valueobject.NewAuditRule("images_lcp_not_lazy", valueobject.CategoryOnPage, valueobject.SeverityMedium)
+	lcpRule.AffectedURL = page.URL
+	if len(lazyLCPCandidates) > 0 {
+		lcpRule.Warn(
+			"Likely LCP image is lazy-loaded",
+			"Remove loading=\"lazy\" from the first/hero image and images marked fetchpriority=\"high\". Lazy-loading the Largest Contentful Paint image delays it and worsens LCP (Core Web Vitals).",
+		)
+		lcpRule.WithDetails(formatAssetList(lazyLCPCandidates))
+	} else {
+		lcpRule.Pass("The likely LCP image is not lazy-loaded")
+	}
+	rules = append(rules, lcpRule)
+
+	priorityRule := valueobject.NewAuditRule("images_fetchpriority", valueobject.CategoryPerformance, valueobject.SeverityLow)
+	priorityRule.AffectedURL = page.URL
+	if len(highPriorityURLs) > 2 {
+		priorityRule.Warn(
+			fmt.Sprintf("%d images use fetchpriority=\"high\"", len(highPriorityURLs)),
+			"Reserve fetchpriority=\"high\" for the one or two images most likely to be the LCP element. Marking many images high makes the hint useless.",
+		)
+		priorityRule.WithDetails(formatAssetList(highPriorityURLs))
+	} else {
+		priorityRule.Pass("fetchpriority=\"high\" is used sparingly")
+	}
+	rules = append(rules, priorityRule)
 
 	lazyRule := valueobject.NewAuditRule("images_lazy_loading", valueobject.CategoryOnPage, valueobject.SeverityLow)
 	lazyRule.AffectedURL = page.URL

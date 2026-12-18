@@ -26,6 +26,7 @@ func AllRuleDefinitions() []RuleInfo {
 		{Key: "images_alt_descriptive", Category: valueobject.CategoryOnPage, Label: "Image alt text is descriptive", Severity: "low"},
 		{Key: "images_dimensions", Category: valueobject.CategoryOnPage, Label: "Images have width/height attributes", Severity: "medium"},
 		{Key: "images_modern_format", Category: valueobject.CategoryOnPage, Label: "Images use WebP/AVIF format", Severity: "low"},
+		{Key: "images_lcp_not_lazy", Category: valueobject.CategoryOnPage, Label: "Likely LCP image is not lazy-loaded", Severity: "medium"},
 		{Key: "images_lazy_loading", Category: valueobject.CategoryOnPage, Label: "Below-fold images use lazy loading", Severity: "low"},
 
 		// Content
@@ -79,6 +80,7 @@ func AllRuleDefinitions() []RuleInfo {
 		{Key: "render_blocking", Category: valueobject.CategoryPerformance, Label: "No render-blocking resources", Severity: "high"},
 		{Key: "total_requests", Category: valueobject.CategoryPerformance, Label: "Total requests are optimized", Severity: "medium"},
 		{Key: "cache_headers", Category: valueobject.CategoryPerformance, Label: "Cache headers are configured", Severity: "low"},
+		{Key: "images_fetchpriority", Category: valueobject.CategoryPerformance, Label: "fetchpriority=high is used sparingly", Severity: "low"},
 		{Key: "broken_scripts", Category: valueobject.CategoryPerformance, Label: "All script files are reachable", Severity: "high"},
 		{Key: "broken_stylesheets", Category: valueobject.CategoryPerformance, Label: "All CSS files are reachable", Severity: "high"},
 		{Key: "broken_images", Category: valueobject.CategoryPerformance, Label: "All images are reachable", Severity: "medium"},
@@ -156,8 +158,12 @@ func AllRuleDefinitions() []RuleInfo {
 		{Key: "geo_crawler_oai-searchbot", Category: valueobject.CategoryGEO, Label: "OAI-SearchBot is allowed", Severity: "high"},
 		{Key: "geo_crawler_perplexitybot", Category: valueobject.CategoryGEO, Label: "PerplexityBot is allowed", Severity: "high"},
 		{Key: "geo_crawler_claude-searchbot", Category: valueobject.CategoryGEO, Label: "Claude-SearchBot is allowed", Severity: "high"},
-		{Key: "geo_crawler_google-extended", Category: valueobject.CategoryGEO, Label: "Google-Extended is allowed", Severity: "high"},
+		{Key: "geo_crawler_google-extended", Category: valueobject.CategoryGEO, Label: "Google-Extended is allowed (Gemini)", Severity: "medium"},
 		{Key: "geo_crawler_applebot", Category: valueobject.CategoryGEO, Label: "Applebot is allowed", Severity: "high"},
+		{Key: "geo_crawler_bingbot", Category: valueobject.CategoryGEO, Label: "Bingbot is allowed (Copilot, ChatGPT search)", Severity: "high"},
+		{Key: "geo_crawler_chatgpt-user", Category: valueobject.CategoryGEO, Label: "ChatGPT-User is allowed", Severity: "medium"},
+		{Key: "geo_crawler_claude-user", Category: valueobject.CategoryGEO, Label: "Claude-User is allowed", Severity: "medium"},
+		{Key: "geo_crawler_perplexity-user", Category: valueobject.CategoryGEO, Label: "Perplexity-User is allowed", Severity: "medium"},
 		{Key: "geo_crawler_block_gptbot", Category: valueobject.CategoryGEO, Label: "GPTBot (training) is blocked", Severity: "low"},
 		{Key: "geo_crawler_block_ccbot", Category: valueobject.CategoryGEO, Label: "CCBot (training) is blocked", Severity: "low"},
 		{Key: "geo_llms_txt_exists", Category: valueobject.CategoryGEO, Label: "llms.txt file exists", Severity: "medium"},
@@ -176,6 +182,7 @@ func AllRuleDefinitions() []RuleInfo {
 		{Key: "geo_ai_descriptive_headings", Category: valueobject.CategoryGEO, Label: "Headings are descriptive for AI", Severity: "medium"},
 		{Key: "geo_ai_freshness", Category: valueobject.CategoryGEO, Label: "Content has freshness indicators", Severity: "medium"},
 		{Key: "geo_ai_semantic_html", Category: valueobject.CategoryGEO, Label: "Page uses semantic HTML elements", Severity: "medium"},
+		{Key: "geo_schema_author_entity", Category: valueobject.CategoryGEO, Label: "Article schema names an author entity", Severity: "medium"},
 
 		// Agent Readiness — Discoverability
 		{Key: "agent_discover_link_headers", Category: valueobject.CategoryAgentReadiness, Label: "Homepage has agent-useful Link headers", Severity: "medium"},
@@ -200,5 +207,13 @@ func AllRuleDefinitions() []RuleInfo {
 		{Key: "agent_commerce_mpp", Category: valueobject.CategoryAgentReadiness, Label: "MPP payment discovery detected", Severity: "low"},
 		{Key: "agent_commerce_ucp", Category: valueobject.CategoryAgentReadiness, Label: "UCP profile exists", Severity: "low"},
 		{Key: "agent_commerce_acp", Category: valueobject.CategoryAgentReadiness, Label: "ACP discovery document exists", Severity: "low"},
+
+		// Ads & AdSense
+		{Key: "ads_txt_exists", Category: valueobject.CategoryAds, Label: "ads.txt is published", Severity: "high"},
+		{Key: "ads_txt_valid", Category: valueobject.CategoryAds, Label: "ads.txt is well-formed", Severity: "medium"},
+		{Key: "ads_txt_publisher_match", Category: valueobject.CategoryAds, Label: "ads.txt authorizes the AdSense publisher ID", Severity: "high"},
+		{Key: "ads_consent_cmp", Category: valueobject.CategoryAds, Label: "Consent management platform (CMP) present", Severity: "high"},
+		{Key: "ads_crawler_access", Category: valueobject.CategoryAds, Label: "AdSense crawler (Mediapartners-Google) not blocked", Severity: "medium"},
+		{Key: "ads_privacy_policy", Category: valueobject.CategoryAds, Label: "Privacy policy covers advertising cookies", Severity: "medium"},
 	}
 }

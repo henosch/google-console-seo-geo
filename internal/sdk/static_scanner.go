@@ -96,6 +96,7 @@ func buildStaticCrawlResult(directory string, pages []crawler.PageData) crawler.
 	crawlResult.SitemapXML = readFileIfExists(filepath.Join(directory, "sitemap.xml"))
 	crawlResult.LlmsTxt = readFileIfExists(filepath.Join(directory, "llms.txt"))
 	crawlResult.LlmsFullTxt = readFileIfExists(filepath.Join(directory, "llms-full.txt"))
+	crawlResult.AdsTxt = readFileIfExists(filepath.Join(directory, "ads.txt"))
 
 	return crawlResult
 }
