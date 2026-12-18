@@ -44,3 +44,14 @@ coverage/
 
 # Local compose override (contains the real domain)
 docker-compose.override.yml
+
+# install.sh --dry-run output / generated Caddy snippet
+install-out/
+caddy-handles.conf
+
+# Local installer with the real values of this server
+install.local.sh
+install.local.env
+
+# Hermes agent artifacts
+hermes*

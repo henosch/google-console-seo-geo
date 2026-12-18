@@ -9,7 +9,6 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
 	"github.com/booltools/booltools-seo-crawler/internal/application/usecase"
-	"github.com/booltools/booltools-seo-crawler/internal/domain/entity"
 )
 
 type SSEHandler struct {
@@ -42,7 +41,11 @@ func (h *SSEHandler) StreamProgress(writer http.ResponseWriter, request *http.Re
 	defer h.getProgress.Unsubscribe(jobID, eventChannel)
 
 	ctx := request.Context()
-	heartbeat := time.NewTicker(15 * time.Second)
+	// Open the stream right away (proxies otherwise may hold headers until the first event).
+	writer.WriteHeader(http.StatusOK)
+	flusher.Flush()
+
+	heartbeat := time.NewTicker(10 * time.Second)
 	defer heartbeat.Stop()
 
 	for {
@@ -50,7 +53,9 @@ func (h *SSEHandler) StreamProgress(writer http.ResponseWriter, request *http.Re
 		case <-ctx.Done():
 			return
 		case <-heartbeat.C:
-			fmt.Fprintf(writer, ": heartbeat\n\n")
+			// A named event (not an SSE comment) so the browser can see it and
+			// knows the connection is alive during long phases without progress.
+			fmt.Fprintf(writer, "event: heartbeat\ndata: {}\n\n")
 			flusher.Flush()
 		case event, ok := <-eventChannel:
 			if !ok {
@@ -65,8 +70,7 @@ func (h *SSEHandler) StreamProgress(writer http.ResponseWriter, request *http.Re
 			fmt.Fprintf(writer, "data: %s\n\n", data)
 			flusher.Flush()
 
-			if event.Status == string(entity.CrawlStatusCompleted) ||
-				event.Status == string(entity.CrawlStatusFailed) {
+			if event.IsTerminal() {
 				return
 			}
 		}

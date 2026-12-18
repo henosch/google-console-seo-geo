@@ -2,7 +2,12 @@ package queue
 
 import (
 	"sync"
+	"time"
 )
+
+// terminalEventRetention is how long the final event of a job stays replayable,
+// so a client that (re)connects just after completion still learns the outcome.
+const terminalEventRetention = 10 * time.Minute
 
 type PageIssue struct {
 	RuleKey  string `json:"ruleKey"`
@@ -23,14 +28,20 @@ type ProgressEvent struct {
 	PageIssues      []PageIssue `json:"pageIssues,omitempty"`
 }
 
+func (e ProgressEvent) IsTerminal() bool {
+	return e.Status == "completed" || e.Status == "failed"
+}
+
 type ProgressBroker struct {
 	subscribers map[string][]chan ProgressEvent
+	lastEvents  map[string]ProgressEvent
 	mutex       sync.RWMutex
 }
 
 func NewProgressBroker() *ProgressBroker {
 	return &ProgressBroker{
 		subscribers: make(map[string][]chan ProgressEvent),
+		lastEvents:  make(map[string]ProgressEvent),
 	}
 }
 
@@ -39,6 +50,12 @@ func (b *ProgressBroker) Subscribe(jobID string) chan ProgressEvent {
 	defer b.mutex.Unlock()
 
 	channel := make(chan ProgressEvent, 100)
+	// Replay the latest known state so late or reconnecting clients are not left waiting.
+	if last, ok := b.lastEvents[jobID]; ok {
+		replay := last
+		replay.PageIssues = nil
+		channel <- replay
+	}
 	b.subscribers[jobID] = append(b.subscribers[jobID], channel)
 	return channel
 }
@@ -62,11 +79,36 @@ func (b *ProgressBroker) Unsubscribe(jobID string, channel chan ProgressEvent) {
 }
 
 func (b *ProgressBroker) Publish(event ProgressEvent) {
-	b.mutex.RLock()
-	defer b.mutex.RUnlock()
+	b.mutex.Lock()
+	defer b.mutex.Unlock()
+
+	b.lastEvents[event.JobID] = event
+	if event.IsTerminal() {
+		jobID := event.JobID
+		time.AfterFunc(terminalEventRetention, func() {
+			b.mutex.Lock()
+			defer b.mutex.Unlock()
+			if last, ok := b.lastEvents[jobID]; ok && last.IsTerminal() {
+				delete(b.lastEvents, jobID)
+			}
+		})
+	}
 
 	channels := b.subscribers[event.JobID]
 	for _, channel := range channels {
+		select {
+		case channel <- event:
+			continue
+		default:
+		}
+		if !event.IsTerminal() {
+			continue // slow client: dropping an intermediate update is fine
+		}
+		// Never lose the final event: make room by discarding the oldest update.
+		select {
+		case <-channel:
+		default:
+		}
 		select {
 		case channel <- event:
 		default:

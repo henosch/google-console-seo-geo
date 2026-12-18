@@ -327,32 +327,82 @@ const { jobId } = Astro.props;
   let stallCheckInterval: ReturnType<typeof setInterval> | null = null;
   let errorCount = 0;
 
+  let statusBeforeStall = '';
+
+  // Ask the API for the job's real state; the stream may be gone while the job finished.
+  async function checkJobStatus(): Promise<'running' | 'done' | 'unknown'> {
+    try {
+      const response = await fetch(withBase(`/api/report/${jobId}`), { cache: 'no-store' });
+      if (!response.ok) return 'unknown';
+      const report = await response.json();
+      const status = report?.job?.status;
+      if (status === 'completed' || status === 'failed') return 'done';
+      return status ? 'running' : 'unknown';
+    } catch {
+      return 'unknown';
+    }
+  }
+
+  function markAlive(): void {
+    lastEventTime = Date.now();
+    errorCount = 0;
+    if (stalledBanner.style.display !== 'none') {
+      stalledBanner.style.display = 'none';
+      if (statusBeforeStall) {
+        statusBadge.textContent = statusBeforeStall;
+        statusBadge.className = `status-pill status-${statusBeforeStall}`;
+      }
+    }
+  }
+
+  async function showStalled(label: string): Promise<void> {
+    const jobState = await checkJobStatus();
+    if (jobState === 'done') {
+      window.location.reload();
+      return;
+    }
+    if (jobState === 'running' && label === 'stalled') {
+      // Backend still works on it (e.g. long site-level checks); keep waiting.
+      lastEventTime = Date.now();
+      return;
+    }
+    if (stalledBanner.style.display === 'none') statusBeforeStall = statusBadge.textContent || '';
+    stalledBanner.style.display = 'flex';
+    statusBadge.textContent = label;
+    statusBadge.className = 'status-pill status-failed';
+  }
+
+  // The server sends a heartbeat every 10s, so 45s of silence means the connection is really gone.
   stallCheckInterval = setInterval(() => {
     const secondsSinceLastEvent = (Date.now() - lastEventTime) / 1000;
-    if (secondsSinceLastEvent > 60 && stalledBanner.style.display === 'none') {
-      stalledBanner.style.display = 'flex';
-      statusBadge.textContent = 'stalled';
-      statusBadge.className = 'status-pill status-failed';
+    if (secondsSinceLastEvent > 45 && stalledBanner.style.display === 'none') {
+      showStalled('stalled');
     }
   }, 10000);
 
   eventSource.onmessage = ((originalHandler) => {
     return (event: MessageEvent) => {
-      lastEventTime = Date.now();
-      errorCount = 0;
-      stalledBanner.style.display = 'none';
+      markAlive();
       originalHandler(event);
     };
   })(eventSource.onmessage!);
 
+  eventSource.addEventListener('heartbeat', markAlive);
+  eventSource.onopen = markAlive;
+
   eventSource.onerror = () => {
     errorCount++;
     if (errorCount > 5) {
-      stalledBanner.style.display = 'flex';
-      statusBadge.textContent = 'disconnected';
-      statusBadge.className = 'status-pill status-failed';
       eventSource.close();
       if (stallCheckInterval) clearInterval(stallCheckInterval);
+      showStalled('disconnected');
+      // Keep polling: the job may still finish without the stream.
+      const poll = setInterval(async () => {
+        if ((await checkJobStatus()) === 'done') {
+          clearInterval(poll);
+          window.location.reload();
+        }
+      }, 15000);
     } else {
       statusBadge.textContent = 'reconnecting';
       statusBadge.className = 'status-pill';
