@@ -71,6 +71,8 @@ func (c *AdsChecker) Check(result crawler.CrawlResult) []valueobject.AuditRule {
 	adsTxt := normalizeAdsTxt(result.AdsTxt)
 	records, invalidLines := parseAdsTxt(adsTxt)
 
+	// Ads count towards the overall score only if the site monetizes with ads:
+	// without ad code and without ads.txt every rule is skipped.
 	rules = append(rules, checkAdsTxtExists(usesAds, adsTxt))
 	rules = append(rules, checkAdsTxtValid(adsTxt, records, invalidLines))
 	rules = append(rules, checkPublisherMatch(usesAds, adsTxt, records, publisherIDs))
@@ -253,30 +255,19 @@ func checkConsentPlatform(usesAds bool, result crawler.CrawlResult, adPages []cr
 		rule.Skip("No ad code detected — no ad consent banner required for ads")
 		return rule
 	}
-	found := map[string]bool{}
+	var names []string
 	for _, page := range append(adPages, result.Pages...) {
-		html := strings.ToLower(page.HTML)
-		for signature, name := range cmpSignatures {
-			if strings.Contains(html, signature) {
-				found[name] = true
-			}
-		}
-		if len(found) > 0 {
+		if names = DetectConsentPlatforms(page.HTML); len(names) > 0 {
 			break
 		}
 	}
-	if len(found) == 0 {
+	if len(names) == 0 {
 		rule.Warn(
 			"Ad code found, but no consent management platform (CMP) detected",
 			"Google requires a Google-certified CMP integrated with the IAB TCF for ads shown to users in the EEA, the UK and Switzerland; without it only limited/non-personalized ads may serve. Use AdSense's Privacy & messaging or another certified CMP. (A CMP loaded only dynamically may not be visible to this check.)",
 		)
 		return rule
 	}
-	names := make([]string, 0, len(found))
-	for name := range found {
-		names = append(names, name)
-	}
-	sort.Strings(names)
 	rule.Pass("Consent management platform detected: " + strings.Join(names, ", "))
 	return rule
 }
@@ -348,6 +339,24 @@ func checkPrivacyPolicy(usesAds bool, result crawler.CrawlResult) valueobject.Au
 		"State that Google and third-party vendors use cookies to serve ads based on prior visits, and how users can opt out of personalized advertising (Google Ads Settings).",
 	)
 	return rule
+}
+
+// DetectConsentPlatforms returns the names of consent management platforms
+// whose signature appears in the page source (sorted, deduplicated).
+func DetectConsentPlatforms(html string) []string {
+	lower := strings.ToLower(html)
+	found := map[string]bool{}
+	for signature, name := range cmpSignatures {
+		if strings.Contains(lower, signature) {
+			found[name] = true
+		}
+	}
+	names := make([]string, 0, len(found))
+	for name := range found {
+		names = append(names, name)
+	}
+	sort.Strings(names)
+	return names
 }
 
 // disallowsForAgent returns the Disallow paths of groups that name the agent

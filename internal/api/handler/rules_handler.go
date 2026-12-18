@@ -56,6 +56,19 @@ func (h *RulesHandler) ListRules(writer http.ResponseWriter, request *http.Reque
 		valueobject.CategoryEEAT,
 		valueobject.CategoryDuplicateContent,
 		valueobject.CategoryGEO,
+		valueobject.CategoryAgentReadiness,
+		valueobject.CategoryAds,
+		valueobject.CategoryAnalytics,
+	}
+	// Append any category added later so it is never silently dropped.
+	listed := make(map[valueobject.Category]bool, len(categoryOrder))
+	for _, category := range categoryOrder {
+		listed[category] = true
+	}
+	for _, category := range valueobject.AllCategories() {
+		if !listed[category] {
+			categoryOrder = append(categoryOrder, category)
+		}
 	}
 
 	grouped := make(map[valueobject.Category][]RuleResponse)

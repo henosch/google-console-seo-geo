@@ -20,8 +20,10 @@ const (
 	CategoryGEO                  Category = "geo"
 	CategoryAgentReadiness       Category = "agent_readiness"
 	// CategoryAds covers ad monetization readiness (ads.txt, consent, AdSense
-	// crawler). Like GEO it is reported separately and not part of the SEO score.
-	CategoryAds Category = "ads"
+	// crawler); CategoryAnalytics covers tracking setup (GA4, consent mode, ...).
+	// Both only count towards the overall score when the site uses ads/tracking.
+	CategoryAds       Category = "ads"
+	CategoryAnalytics Category = "analytics"
 )
 
 func (c Category) IsValid() bool {
@@ -30,7 +32,7 @@ func (c Category) IsValid() bool {
 		CategoryStructuredData, CategorySecurity, CategoryAccessibility,
 		CategorySocial, CategoryMobile, CategoryURLStructure,
 		CategoryInternationalization, CategoryEEAT, CategoryContent,
-		CategoryDuplicateContent, CategoryGEO, CategoryAgentReadiness, CategoryAds:
+		CategoryDuplicateContent, CategoryGEO, CategoryAgentReadiness, CategoryAds, CategoryAnalytics:
 		return true
 	}
 	return false
@@ -55,6 +57,7 @@ func (c Category) Label() string {
 		CategoryGEO:                  "GEO (AI Search)",
 		CategoryAgentReadiness:       "Agent Readiness",
 		CategoryAds:                  "Ads & AdSense",
+		CategoryAnalytics:            "Analytics & Tracking",
 	}
 	if label, exists := labels[c]; exists {
 		return label
@@ -68,7 +71,7 @@ func AllCategories() []Category {
 		CategoryStructuredData, CategorySecurity, CategoryAccessibility,
 		CategorySocial, CategoryMobile, CategoryURLStructure,
 		CategoryInternationalization, CategoryEEAT, CategoryContent,
-		CategoryDuplicateContent, CategoryGEO, CategoryAgentReadiness, CategoryAds,
+		CategoryDuplicateContent, CategoryGEO, CategoryAgentReadiness, CategoryAds, CategoryAnalytics,
 	}
 }
 
@@ -87,4 +90,7 @@ var CategoryWeights = map[Category]float64{
 	CategoryEEAT:                 0.05,
 	CategoryContent:              0.10,
 	CategoryDuplicateContent:     0.05,
+	// Only applied when the site uses ads / tracking (see SeoScore.Calculate).
+	CategoryAds:       0.05,
+	CategoryAnalytics: 0.04,
 }

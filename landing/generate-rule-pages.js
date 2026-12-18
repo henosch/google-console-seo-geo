@@ -33,6 +33,7 @@ const CATEGORIES = {
   geo:                   { label: 'GEO (AI Search)',       slug: 'geo-ai-search' },
   agent_readiness:       { label: 'Agent Readiness',      slug: 'agent-readiness' },
   ads:                   { label: 'Ads & AdSense',         slug: 'ads-adsense' },
+  analytics:             { label: 'Analytics & Tracking',  slug: 'analytics-tracking' },
 };
 
 // Rules come from the backend manifest, so the landing docs cannot drift from it.

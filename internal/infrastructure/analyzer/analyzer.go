@@ -4,6 +4,7 @@ import (
 	"github.com/booltools/booltools-seo-crawler/internal/domain/valueobject"
 	"github.com/booltools/booltools-seo-crawler/internal/infrastructure/analyzer/rules/accessibility"
 	"github.com/booltools/booltools-seo-crawler/internal/infrastructure/analyzer/rules/ads"
+	"github.com/booltools/booltools-seo-crawler/internal/infrastructure/analyzer/rules/analytics"
 	"github.com/booltools/booltools-seo-crawler/internal/infrastructure/analyzer/rules/agent_readiness"
 	"github.com/booltools/booltools-seo-crawler/internal/infrastructure/analyzer/rules/content"
 	"github.com/booltools/booltools-seo-crawler/internal/infrastructure/analyzer/rules/duplicate_content"
@@ -81,6 +82,7 @@ func NewSiteAnalyzer() *SiteAnalyzer {
 	registry.RegisterSiteChecker(&agent_readiness.ProtocolChecker{})
 	registry.RegisterSiteChecker(&agent_readiness.CommerceChecker{})
 	registry.RegisterSiteChecker(&ads.AdsChecker{})
+	registry.RegisterSiteChecker(&analytics.AnalyticsChecker{})
 
 	return &SiteAnalyzer{registry: registry}
 }

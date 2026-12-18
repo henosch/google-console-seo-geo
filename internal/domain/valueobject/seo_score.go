@@ -27,7 +27,10 @@ func (s *SeoScore) Calculate(rules []AuditRule) {
 	categoryRules := make(map[Category][]ruleScore)
 
 	for _, rule := range rules {
-		if rule.Category == CategoryGEO || rule.Category == CategoryAgentReadiness || rule.Category == CategoryAds {
+		// Ads and Analytics are scored, but only when present: their rules are
+		// skipped on sites without ad code / tracking, so those categories then
+		// get no entry here and do not affect the weighted average.
+		if rule.Category == CategoryGEO || rule.Category == CategoryAgentReadiness {
 			continue
 		}
 		if rule.Result == RuleResultSkipped {

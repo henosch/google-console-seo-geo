@@ -215,5 +215,13 @@ func AllRuleDefinitions() []RuleInfo {
 		{Key: "ads_consent_cmp", Category: valueobject.CategoryAds, Label: "Consent management platform (CMP) present", Severity: "high"},
 		{Key: "ads_crawler_access", Category: valueobject.CategoryAds, Label: "AdSense crawler (Mediapartners-Google) not blocked", Severity: "medium"},
 		{Key: "ads_privacy_policy", Category: valueobject.CategoryAds, Label: "Privacy policy covers advertising cookies", Severity: "medium"},
+
+		// Analytics & Tracking
+		{Key: "analytics_detected", Category: valueobject.CategoryAnalytics, Label: "Tracking tools in use", Severity: "info"},
+		{Key: "analytics_ua_deprecated", Category: valueobject.CategoryAnalytics, Label: "No deprecated Universal Analytics code", Severity: "high"},
+		{Key: "analytics_consent_mode", Category: valueobject.CategoryAnalytics, Label: "Google consent mode v2 is configured", Severity: "high"},
+		{Key: "analytics_duplicate_tag", Category: valueobject.CategoryAnalytics, Label: "Google tag is not loaded twice", Severity: "medium"},
+		{Key: "analytics_async", Category: valueobject.CategoryAnalytics, Label: "Tracking scripts load asynchronously", Severity: "low"},
+		{Key: "analytics_consent_banner", Category: valueobject.CategoryAnalytics, Label: "Cookie-based tracking has a consent banner", Severity: "high"},
 	}
 }

@@ -193,12 +193,23 @@ func AllPresets() []RulePreset {
 			},
 		},
 		{
+			Key:         "analytics",
+			Label:       "Analytics & Tracking",
+			Description: "Tracking setup: GA4 vs. Universal Analytics, consent mode v2, duplicate tags, consent banner",
+			RuleKeys: []string{
+				"analytics_detected", "analytics_ua_deprecated", "analytics_consent_mode",
+				"analytics_duplicate_tag", "analytics_async", "analytics_consent_banner",
+				"eeat_privacy_policy", "render_blocking",
+			},
+		},
+		{
 			Key:         "adsense",
 			Label:       "AdSense / Monetization",
 			Description: "Ad readiness: ads.txt, consent (CMP), AdSense crawler, privacy policy and the pages ads depend on",
 			RuleKeys: []string{
 				"ads_txt_exists", "ads_txt_valid", "ads_txt_publisher_match",
 				"ads_consent_cmp", "ads_crawler_access", "ads_privacy_policy",
+				"analytics_consent_mode", "analytics_consent_banner",
 				"eeat_about_page", "eeat_contact_page", "eeat_privacy_policy", "eeat_terms",
 				"content_word_count", "duplicate_content_body",
 				"broken_internal_links", "http_status_ok", "uses_https",
