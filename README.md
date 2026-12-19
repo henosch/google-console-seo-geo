@@ -295,10 +295,11 @@ Other platforms: `seo-crawler-darwin-arm64` (Apple Silicon), `seo-crawler-darwin
 ### Usage
 
 ```bash
-# Scan a running server
-seo-crawler --mode=full --url=http://localhost:3000
+# Scan a website (replace example.com with your own site)
+seo-crawler --mode=full --url=https://example.com --max-pages=20
 
-# Auto-start server, scan, then stop
+# Start your project's dev server, scan it, then stop it
+# (port 3000 is an example, use the port of your dev server)
 seo-crawler \
   --mode=full \
   --start-cmd="npm run dev" \
