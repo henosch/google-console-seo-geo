@@ -278,6 +278,20 @@ Ads and Analytics count towards the SEO score only on sites that use ads or trac
 
 Catch SEO regressions in your deployment pipeline with the standalone CLI. Binaries for Linux, macOS and Windows are attached to every [release](https://github.com/henosch/google-console-seo-geo/releases).
 
+The CLI is a separate program. You don't need it for the web app, and it is not part of the Docker image.
+
+### Install
+
+```bash
+# Linux x86-64: seo-crawler-linux-amd64, ARM / Raspberry Pi (64-bit): seo-crawler-linux-arm64
+curl -fL https://github.com/henosch/google-console-seo-geo/releases/latest/download/seo-crawler-linux-amd64 -o seo-crawler
+chmod +x seo-crawler
+sudo mv seo-crawler /usr/local/bin/
+seo-crawler --help
+```
+
+Other platforms: `seo-crawler-darwin-arm64` (Apple Silicon), `seo-crawler-darwin-amd64` (Intel Mac), `seo-crawler-windows-amd64.exe`. With GitHub Actions no install is needed, see [below](#github-actions).
+
 ### Usage
 
 ```bash
@@ -376,13 +390,6 @@ For static HTML sites (no server needed):
     fail-on: high
 ```
 
-Or download the binary directly:
-
-```bash
-curl -sL https://github.com/henosch/google-console-seo-geo/releases/latest/download/seo-crawler-linux-amd64 -o seo-crawler
-chmod +x seo-crawler
-```
-
 ### CLI Flags
 
 | Flag                | Description                                                        | Default            |
@@ -390,7 +397,7 @@ chmod +x seo-crawler
 | `--mode`            | `static` or `full`                                                 | —                  |
 | `--dir`             | HTML directory (static mode)                                       | —                  |
 | `--url`             | Server URL (full mode)                                             | —                  |
-| `--fail-on`         | Severity threshold (`critical`, `high`, `medium`, `low`)           | `high`             |
+| `--fail-on`         | Severity threshold (`critical`, `high`, `medium`, `low`, `info`)   | `high`             |
 | `--ignore`          | Comma-separated rule keys to skip                                  | —                  |
 | `--only`            | Comma-separated rule keys to run                                   | —                  |
 | `--start-cmd`       | Commands to start servers (comma-separated for multiple)           | —                  |
@@ -402,6 +409,7 @@ chmod +x seo-crawler
 | `--port`            | Port to set as `PORT` env var for `--start-cmd` processes          | —                  |
 | `--exclude-urls`    | Comma-separated URL patterns to exclude (supports `*` wildcard)    | —                  |
 | `--only-urls`       | Comma-separated URL patterns to analyze exclusively (supports `*`) | —                  |
+| `--url-mapper`      | Comma-separated URL mappings as `from=to` pairs                    | —                  |
 | `--exclude-noindex` | Skip SEO rules on noindex pages                                    | `false`            |
 | `--config`          | Path to config file                                                | `.seo-crawler.yml` |
 
