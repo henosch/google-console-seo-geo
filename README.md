@@ -404,10 +404,20 @@ chmod +x seo-crawler
 
 Under a subpath the API is at `<BASE_PATH>/api/...`.
 
+An audit runs in the background. `POST /api/crawl` returns at once with the job (`"status":"queued"`, counters still `0`, `maxPages: 0` = no limit); the results come from `/api/report/<id>` when the status is `completed`:
+
 ```bash
-curl -X POST http://localhost:9911/api/crawl \
+# 1. start the audit and keep its id
+ID=$(curl -s -X POST http://localhost:9911/api/crawl \
   -H "Content-Type: application/json" \
-  -d '{"domain": "example.com"}'
+  -d '{"domain": "example.com"}' | jq -r .id)
+
+# 2. wait until it is done (or follow /api/crawl/$ID/progress, a live SSE stream)
+until curl -s http://localhost:9911/api/report/$ID | jq -e '.job.status == "completed" or .job.status == "failed"' >/dev/null; do sleep 5; done
+
+# 3. scores and findings
+curl -s http://localhost:9911/api/report/$ID | jq '{status: .job.status, pages: .job.pagesCrawled, seo: .seoScore.overall, geo: .geoScore.overall, bySeverity: .issuesBySeverity}'
+curl -s http://localhost:9911/api/report/$ID/export/md -o report.md
 ```
 
 ## Documentation

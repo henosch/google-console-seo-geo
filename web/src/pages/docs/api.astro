@@ -50,11 +50,16 @@ import DocsLayout from '../../layouts/DocsLayout.astro';
       <tr><td><code>selectedRules</code></td><td>string[]</td><td>Optional. Rule keys to run. Empty = all rules.</td></tr>
     </tbody>
   </table>
-  <p><strong>Response:</strong></p>
+  <p><strong>Response</strong> (immediately; the audit runs in the background):</p>
   <pre><code>{'{'}
   "id": "uuid-of-the-crawl-job",
-  "status": "queued"
+  "domain": "https://example.com",
+  "status": "queued",
+  "maxPages": 0,
+  "pagesCrawled": 0,
+  "issuesFound": 0
 {'}'}</code></pre>
+  <p>The counters are still <code>0</code> at this point (<code>maxPages: 0</code> means no limit). Follow <code>/api/crawl/:id/progress</code> or poll <code>/api/report/:id</code> until <code>job.status</code> is <code>completed</code>, then read the scores and findings from the report.</p>
 
   <h3>GET /api/crawl/:id/progress</h3>
   <p>Server-Sent Events stream for real-time crawl progress.</p>
