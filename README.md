@@ -92,7 +92,30 @@ All settings live in [`config/default.env`](config/default.env), with an explana
 | `PAGESPEED_EXTERNAL_DAILY_LIMIT` | `3` | PageSpeed audits per day for outside clients |
 | `PAGESPEED_UNLIMITED_CIDRS`, `PAGESPEED_UNLIMITED_HOSTS` | — | Clients without limit (LAN is always unlimited) |
 
-With plain `docker run`, mount the file: `-v "$PWD/custom.env:/app/config/custom.env:ro"`.
+### `custom.env` with plain `docker run`
+
+The file is optional and never created for you. Create it first, then mount it:
+
+```bash
+docker run -d --name google-console-seo-geo -p 9911:9911 \
+  -v seo-geo-data:/app/data \
+  -v "$PWD/custom.env:/app/config/custom.env:ro" \
+  --restart unless-stopped \
+  monzal/google-console-seo-geo
+```
+
+`custom.env` must exist before the first start, otherwise Docker creates an empty directory in its place.
+
+Or put it into the data volume of a running container, without a second mount:
+
+```bash
+docker cp custom.env google-console-seo-geo:/app/data/custom.env
+docker restart google-console-seo-geo
+```
+
+The container uses the first file it finds: `$CUSTOM_ENV_FILE`, `/app/config/custom.env`, `/app/data/custom.env`.
+
+`PUBLIC_PORT`, `PUBLIC_HTTP_PORT`, `BIND_ADDRESS` and `LETSENCRYPT_DIR` only work with Docker Compose. With `docker run`, publish ports with `-p` (e.g. `-p 80:9911`, or `-p 127.0.0.1:9911:9911` for host-only access) and mount certificates with `-v /etc/letsencrypt:/etc/letsencrypt:ro`.
 
 ### Typical setups
 
