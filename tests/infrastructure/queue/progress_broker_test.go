@@ -3,7 +3,7 @@ package queue_test
 import (
 	"testing"
 
-	"github.com/booltools/booltools-seo-crawler/internal/infrastructure/queue"
+	"github.com/henosch/google-console-seo-geo/internal/infrastructure/queue"
 )
 
 func TestProgressBroker_LateSubscriberGetsLastEvent(t *testing.T) {

@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/booltools/booltools-seo-crawler/internal/domain/valueobject"
-	"github.com/booltools/booltools-seo-crawler/internal/sdk"
+	"github.com/henosch/google-console-seo-geo/internal/domain/valueobject"
+	"github.com/henosch/google-console-seo-geo/internal/sdk"
 )
 
 func TestReporter_ExitCodePass(t *testing.T) {

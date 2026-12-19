@@ -4,9 +4,9 @@ import (
 	"encoding/json"
 	"net/http"
 
-	"github.com/booltools/booltools-seo-crawler/internal/application/dto"
-	"github.com/booltools/booltools-seo-crawler/internal/application/usecase"
-	"github.com/booltools/booltools-seo-crawler/internal/infrastructure/pagespeed"
+	"github.com/henosch/google-console-seo-geo/internal/application/dto"
+	"github.com/henosch/google-console-seo-geo/internal/application/usecase"
+	"github.com/henosch/google-console-seo-geo/internal/infrastructure/pagespeed"
 )
 
 type CrawlHandler struct {

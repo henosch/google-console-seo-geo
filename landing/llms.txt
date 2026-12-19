@@ -1,4 +1,4 @@
-# Booltools SEO Crawler
+# Google Console SEO & GEO
 
 > Free, open-source website auditor for SEO and AI search readiness. Analyzes websites for 130+ checks across technical SEO, on-page optimization, performance, security, structured data, and generative engine optimization (GEO).
 
@@ -32,5 +32,5 @@
 ## Links
 
 - Source Code: https://github.com/henosch/google-console-seo-geo
-- GitHub Action: https://github.com/marketplace/actions/booltools-seo-crawler
+- GitHub Action: https://github.com/henosch/google-console-seo-geo#github-actions
 - License: MIT

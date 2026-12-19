@@ -11,3 +11,8 @@ web/.astro/
 .env*
 Makefile
 tests/
+config/custom.env
+config/letsencrypt/
+.local-backup/
+install.local.sh
+install-out/

@@ -1,43 +1,25 @@
-# Contributing to Booltools Seo Crawler
+# Contributing to Google Console SEO & GEO
 
 Thank you for your interest in contributing! This guide will help you get started.
 
 ## Getting Started
 
-### Prerequisites
+### Build and test with Docker
 
-- **Go** 1.21+
-- **Node.js** 20+
-- **Make** (optional, for convenience commands)
-
-### Setup
+Everything builds in Docker, no local Go or Node.js needed:
 
 ```bash
-# Clone the repository
 git clone https://github.com/henosch/google-console-seo-geo.git
-cd booltools-seo-crawler
+cd google-console-seo-geo
 
-# Install Go dependencies
-go mod download
+# Go tests (same as CI)
+docker run --rm -v "$PWD":/src -w /src golang:1.26-alpine sh -c 'go vet ./... && go test ./...'
 
-# Install frontend dependencies
-cd web && npm install && cd ..
-
-# Run tests to verify setup
-make test
+# Build the image from your checkout and run it on http://localhost:9911
+docker compose up -d --build
 ```
 
-### Running Locally
-
-```bash
-# Terminal 1 — Backend
-make dev
-
-# Terminal 2 — Frontend
-make web-dev
-```
-
-The frontend runs at `http://localhost:4321` and proxies API calls to the backend at `:8080`.
+Changes to the image go into [CHANGELOG.md](CHANGELOG.md) under the next version.
 
 ## Project Structure
 
@@ -92,8 +74,8 @@ func (c *MyChecker) Check(page crawler.PageData) []valueobject.AuditRule {
 ## Running Tests
 
 ```bash
-# All tests
-make test
+# All tests (in Docker)
+docker run --rm -v "$PWD":/src -w /src golang:1.26-alpine go test ./...
 
 # Specific package
 go test ./tests/infrastructure/analyzer/... -v
@@ -117,8 +99,8 @@ go tool cover -html=coverage.out
 1. Fork the repository and create your branch from `main`
 2. Make your changes following the code style above
 3. Add or update tests as needed
-4. Ensure all tests pass: `make test`
-5. Ensure Go vet passes: `make lint`
+4. Ensure all tests pass: `go test ./...`
+5. Ensure Go vet passes: `go vet ./...`
 6. Submit a pull request using the PR template
 
 ## Reporting Issues

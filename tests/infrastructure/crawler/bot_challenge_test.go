@@ -5,7 +5,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/booltools/booltools-seo-crawler/internal/infrastructure/crawler"
+	"github.com/henosch/google-console-seo-geo/internal/infrastructure/crawler"
 )
 
 // A Cloudflare captcha (403 + cf-mitigated: challenge) is not a broken link.

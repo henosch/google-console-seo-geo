@@ -6,13 +6,13 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/booltools/booltools-seo-crawler/internal/domain/valueobject"
-	"github.com/booltools/booltools-seo-crawler/internal/infrastructure/analyzer/rules/bing"
-	"github.com/booltools/booltools-seo-crawler/internal/infrastructure/analyzer/rules/performance"
-	"github.com/booltools/booltools-seo-crawler/internal/infrastructure/analyzer/rules/structured_data"
-	"github.com/booltools/booltools-seo-crawler/internal/infrastructure/analyzer/rules/technical"
-	"github.com/booltools/booltools-seo-crawler/internal/infrastructure/crawler"
-	"github.com/booltools/booltools-seo-crawler/internal/infrastructure/pagespeed"
+	"github.com/henosch/google-console-seo-geo/internal/domain/valueobject"
+	"github.com/henosch/google-console-seo-geo/internal/infrastructure/analyzer/rules/bing"
+	"github.com/henosch/google-console-seo-geo/internal/infrastructure/analyzer/rules/performance"
+	"github.com/henosch/google-console-seo-geo/internal/infrastructure/analyzer/rules/structured_data"
+	"github.com/henosch/google-console-seo-geo/internal/infrastructure/analyzer/rules/technical"
+	"github.com/henosch/google-console-seo-geo/internal/infrastructure/crawler"
+	"github.com/henosch/google-console-seo-geo/internal/infrastructure/pagespeed"
 )
 
 func longText() string { return strings.Repeat("word ", 120) }

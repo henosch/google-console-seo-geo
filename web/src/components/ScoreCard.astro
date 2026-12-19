@@ -49,7 +49,8 @@ const offset = circumference - (circumference * score) / 100;
     background: var(--surface);
     border: 1px solid var(--border);
     border-radius: var(--radius-lg);
-    padding: 1.75rem;
+    box-shadow: var(--shadow);
+    padding: 1.5rem 1rem;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -118,5 +119,10 @@ const offset = circumference - (circumference * score) / 100;
   .card-subtitle {
     font-size: 0.75rem;
     color: var(--text-muted);
+  }
+  @media (max-width: 640px) {
+    .score-card { padding: 1rem 0.5rem; gap: 0.6rem; }
+    .ring-container, .ring { width: 76px; height: 76px; }
+    .ring-grade { font-size: 1.4rem; }
   }
 </style>

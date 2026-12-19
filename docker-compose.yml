@@ -1,30 +1,33 @@
+# google-console-seo-geo
+# Settings: config/default.env (defaults) and config/custom.env (yours, optional).
+# The container is its own web server (UI + API, optional HTTPS / Let's Encrypt).
+# Compose reads PUBLIC_PORT, PUBLIC_HTTP_PORT, BIND_ADDRESS, LETSENCRYPT_DIR from
+# .env -> link it to your custom.env:
+#   cp config/default.env config/custom.env && ln -s config/custom.env .env
+name: google-console-seo-geo
+
 services:
   app:
+    image: monzal/google-console-seo-geo:${IMAGE_TAG:-latest}
     build:
       context: .
       args:
-        BASE_PATH: ${BASE_PATH:-/}
-        SITE_URL: ${SITE_URL:-}
-    container_name: seo-crawler
+        VERSION: ${IMAGE_TAG:-dev}
+    container_name: google-console-seo-geo
     restart: unless-stopped
     ports:
-      - "127.0.0.1:8080:8080"
-      - "127.0.0.1:14321:4321"
+      - "${BIND_ADDRESS:-0.0.0.0}:${PUBLIC_PORT:-9911}:${PORT:-9911}"
+      - "${BIND_ADDRESS:-0.0.0.0}:${PUBLIC_HTTP_PORT:-9980}:${HTTP_PORT:-9980}"
     volumes:
       - app-data:/app/data
-    # Optional local settings (PageSpeed API key ...), see seo-crawler.env.example
-    env_file:
-      - path: ./seo-crawler.env
-        required: false
+      - ./config:/app/config/user:ro
+      # existing certbot certificates (LETSENCRYPT_DOMAIN), read-only
+      - ${LETSENCRYPT_DIR:-./config/letsencrypt}:/etc/letsencrypt:ro
     environment:
-      - PORT=8080
-      - ALLOWED_ORIGINS=${ALLOWED_ORIGINS:-*}
-    healthcheck:
-      test: ["CMD", "wget", "-qO-", "http://localhost:8080/api/health"]
-      interval: 30s
-      timeout: 5s
-      retries: 3
-      start_period: 10s
+      CUSTOM_ENV_FILE: /app/config/user/custom.env
+    # lets audits reach dev servers on the Docker host: host.docker.internal:3000
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
 
 volumes:
   app-data:

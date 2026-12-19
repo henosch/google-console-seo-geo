@@ -10,9 +10,9 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/booltools/booltools-seo-crawler/internal/domain/valueobject"
-	"github.com/booltools/booltools-seo-crawler/internal/infrastructure/analyzer/rules/eeat"
-	"github.com/booltools/booltools-seo-crawler/internal/infrastructure/crawler"
+	"github.com/henosch/google-console-seo-geo/internal/domain/valueobject"
+	"github.com/henosch/google-console-seo-geo/internal/infrastructure/analyzer/rules/eeat"
+	"github.com/henosch/google-console-seo-geo/internal/infrastructure/crawler"
 )
 
 // googleSellerCertID is the TAG certification ID Google publishes for ads.txt.

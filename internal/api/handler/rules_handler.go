@@ -3,8 +3,8 @@ package handler
 import (
 	"net/http"
 
-	"github.com/booltools/booltools-seo-crawler/internal/domain/valueobject"
-	"github.com/booltools/booltools-seo-crawler/internal/infrastructure/analyzer"
+	"github.com/henosch/google-console-seo-geo/internal/domain/valueobject"
+	"github.com/henosch/google-console-seo-geo/internal/infrastructure/analyzer"
 )
 
 type RulesHandler struct{}

@@ -5,94 +5,50 @@ import DocsLayout from '../../layouts/DocsLayout.astro';
 
 <DocsLayout title="Getting Started" activeSection="getting-started">
   <h1>Getting Started</h1>
-  <p>Set up and run the Booltools SEO Crawler locally in a few minutes.</p>
+  <p>Run Google Console SEO &amp; GEO with Docker in a minute. One image (<code>linux/amd64</code>, <code>linux/arm64</code>) contains everything: web UI, API and an HTTPS-capable web server.</p>
 
   <div class="docs-screenshot">
-    <img src={withBase('/screenshots/home.png')} alt="Booltools SEO Crawler running locally" loading="lazy" />
-    <p class="docs-caption">The crawler running locally at localhost:4321</p>
+    <img src={withBase('/screenshots/home.png')} alt="Google Console SEO & GEO start page" loading="lazy" />
+    <p class="docs-caption">The start page at http://localhost:9911</p>
   </div>
 
-  <h2>Prerequisites</h2>
-  <ul>
-    <li><strong>Go</strong> 1.21 or later</li>
-    <li><strong>Node.js</strong> 22 or later (for the frontend)</li>
-    <li><strong>npm</strong> (comes with Node.js)</li>
-  </ul>
+  <h2>Quick start</h2>
+  <pre><code>docker run -d --name google-console-seo-geo -p 9911:9911 \
+  -v seo-geo-data:/app/data --restart unless-stopped \
+  monzal/google-console-seo-geo</code></pre>
+  <p>Open <code>http://localhost:9911</code> and enter a domain. Reports are stored in the <code>seo-geo-data</code> volume.</p>
 
-  <h2>Installation</h2>
-  <h3>1. Clone the repository</h3>
+  <h2>Docker Compose and configuration</h2>
   <pre><code>git clone https://github.com/henosch/google-console-seo-geo.git
-cd booltools-seo-crawler</code></pre>
+cd google-console-seo-geo
+cp config/default.env config/custom.env
+ln -s config/custom.env .env
+docker compose up -d</code></pre>
+  <p><code>config/default.env</code> lists every setting with an explanation. Put your changes into <code>config/custom.env</code>; it overrides the defaults. A restart applies them, a rebuild is never needed. <code>./install.sh</code> asks the questions and writes the file for you.</p>
 
-  <h3>2. Install Go dependencies</h3>
-  <pre><code>go mod tidy</code></pre>
-
-  <h3>3. Install frontend dependencies</h3>
-  <pre><code>cd web
-npm install
-cd ..</code></pre>
-
-  <h2>Running in Development</h2>
-  <h3>Start the backend</h3>
-  <pre><code>make dev
-# or: go run ./cmd/server</code></pre>
-  <p>The API server starts at <code>http://localhost:8080</code>.</p>
-
-  <h3>Start the frontend</h3>
-  <pre><code>cd web
-npm run dev</code></pre>
-  <p>The web interface is available at <code>http://localhost:4321</code>.</p>
-
-  <h2>Building for Production</h2>
-  <h3>Build the backend</h3>
-  <pre><code>make build
-# Binary output: bin/booltools-seo-crawler</code></pre>
-
-  <h3>Build the SDK CLI</h3>
-  <pre><code>make build-sdk
-# Binary output: bin/seo-crawler</code></pre>
-
-  <h3>Build the frontend</h3>
-  <pre><code>cd web
-npm run build</code></pre>
-
-  <h2>Docker Deployment</h2>
-  <pre><code>docker compose up --build</code></pre>
-  <p>The app will be available at <code>http://localhost:4321</code> with the API at <code>http://localhost:8080</code>.</p>
-
-  <h2>Running Tests</h2>
-  <pre><code>make test
-# or: go test ./... -v -count=1</code></pre>
-
-  <h2>Development Commands</h2>
   <table>
-    <thead><tr><th>Command</th><th>Description</th></tr></thead>
+    <thead><tr><th>Setup</th><th>Settings in custom.env</th></tr></thead>
     <tbody>
-      <tr><td><code>make build</code></td><td>Build backend binary</td></tr>
-      <tr><td><code>make build-sdk</code></td><td>Build SDK CLI</td></tr>
-      <tr><td><code>make build-all</code></td><td>Build both</td></tr>
-      <tr><td><code>make dev</code></td><td>Run backend (dev mode)</td></tr>
-      <tr><td><code>make test</code></td><td>Run all tests</td></tr>
-      <tr><td><code>make lint</code></td><td>Run go vet</td></tr>
-      <tr><td><code>make tidy</code></td><td>Run go mod tidy</td></tr>
-      <tr><td><code>make web-dev</code></td><td>Start frontend dev server</td></tr>
-      <tr><td><code>make web-build</code></td><td>Build frontend for production</td></tr>
-      <tr><td><code>make clean</code></td><td>Remove build artifacts</td></tr>
+      <tr><td>LAN, no port in the URL</td><td><code>PUBLIC_PORT=80</code></td></tr>
+      <tr><td>Own domain, HTTPS from Let's Encrypt</td><td><code>PUBLIC_PORT=443</code>, <code>PUBLIC_HTTP_PORT=80</code>, <code>ACME_DOMAINS=seo.example.com</code>, <code>ACME_EMAIL=you@example.com</code></td></tr>
+      <tr><td>Existing certbot certificate</td><td><code>PUBLIC_PORT=443</code>, <code>PUBLIC_HTTP_PORT=80</code>, <code>LETSENCRYPT_DOMAIN=seo.example.com</code>, <code>LETSENCRYPT_DIR=/etc/letsencrypt</code></td></tr>
+      <tr><td>Behind Apache, Caddy or nginx</td><td><code>BIND_ADDRESS=127.0.0.1</code>, <code>TRUST_PROXY=true</code>, optional <code>BASE_PATH=/seo</code>; proxy everything to <code>http://127.0.0.1:9911</code> without buffering</td></tr>
+      <tr><td>Core Web Vitals</td><td><code>PAGESPEED_API_KEY=…</code> (free key, "PageSpeed Insights API")</td></tr>
     </tbody>
   </table>
 
-  <blockquote>
-    <p><strong>Windows:</strong> install Make with <code>winget install GnuWin32.Make</code></p>
-  </blockquote>
+  <h2>Update</h2>
+  <pre><code>docker compose pull && docker compose up -d</code></pre>
+  <p>Every release is a Docker tag (for example <code>monzal/google-console-seo-geo:1.0.0</code>); the running version is shown in the footer and in <code>/api/health</code>.</p>
 
   <h2>Troubleshooting</h2>
   <dl>
-    <dt>Port 8080 already in use</dt>
-    <dd>Another process is using port 8080. Stop it or set the <code>PORT</code> environment variable to use a different port.</dd>
-    <dt>Node.js version error during frontend build</dt>
-    <dd>Astro requires Node.js 22 or later. Run <code>node --version</code> to check and update if needed using <code>nvm install 22</code>.</dd>
-    <dt>Go module download fails</dt>
-    <dd>Ensure you have internet access and Go 1.21+ installed. Run <code>go version</code> to verify. If behind a proxy, set <code>GOPROXY</code> appropriately.</dd>
+    <dt>Port already in use</dt>
+    <dd>Set another <code>PUBLIC_PORT</code> in <code>config/custom.env</code> and run <code>docker compose up -d</code>.</dd>
+    <dt>The progress bar does not move behind a proxy</dt>
+    <dd>The progress stream uses Server-Sent Events: disable response buffering (Apache <code>flushpackets=on</code>, Caddy <code>flush_interval -1</code>, nginx <code>proxy_buffering off</code>).</dd>
+    <dt>No HTTPS certificate</dt>
+    <dd>For Let's Encrypt the domain must point to the host and ports 80 or 443 must be reachable from the internet. Check <code>docker compose logs</code>.</dd>
   </dl>
 
   <h2>What You'll See</h2>
@@ -103,7 +59,7 @@ npm run build</code></pre>
   </div>
 
   <h2>Next Steps</h2>
-  <p>Once running, try analyzing <code>localhost:4321</code> from the web interface to audit the crawler's own frontend. Then explore the <a href={withBase('/docs/sdk')}>CI/CD SDK documentation</a> to integrate SEO checks into your deployment pipeline, or browse the <a href={withBase('/docs/rules')}>Rules Reference</a> to understand what each of the 187 rules checks.</p>
+  <p>Then explore the <a href={withBase('/docs/sdk')}>CI/CD CLI documentation</a> to integrate SEO checks into your deployment pipeline, or browse the <a href={withBase('/docs/rules')}>Rules Reference</a> to understand what each of the 187 rules checks.</p>
 
   <style>
     .docs-screenshot {

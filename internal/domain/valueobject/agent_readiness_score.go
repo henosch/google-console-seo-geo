@@ -141,11 +141,11 @@ func (s AgentReadinessScore) Grade() string {
 
 func classifyAgentRule(key string) string {
 	prefixes := map[string]string{
-		"agent_discover_":  "discover",
-		"agent_content_":   "content",
-		"agent_bot_":       "bot",
-		"agent_protocol_":  "protocol",
-		"agent_commerce_":  "commerce",
+		"agent_discover_": "discover",
+		"agent_content_":  "content",
+		"agent_bot_":      "bot",
+		"agent_protocol_": "protocol",
+		"agent_commerce_": "commerce",
 	}
 	for prefix, subcat := range prefixes {
 		if len(key) >= len(prefix) && key[:len(prefix)] == prefix {

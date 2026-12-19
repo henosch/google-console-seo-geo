@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/booltools/booltools-seo-crawler/internal/domain/valueobject"
+	"github.com/henosch/google-console-seo-geo/internal/domain/valueobject"
 	"gopkg.in/yaml.v3"
 )
 
@@ -35,23 +35,23 @@ func (s *StringOrArray) UnmarshalYAML(value *yaml.Node) error {
 }
 
 type Config struct {
-	Mode        string        `yaml:"mode"`
-	Dir         string        `yaml:"dir"`
-	URL         string        `yaml:"url"`
-	FailOn      string        `yaml:"fail_on"`
-	Ignore      []string      `yaml:"ignore"`
-	Only        []string      `yaml:"only"`
-	StartCmd    StringOrArray `yaml:"start_cmd"`
-	WaitFor     StringOrArray `yaml:"wait_for"`
-	WaitTimeout time.Duration `yaml:"wait_timeout"`
-	Format      string        `yaml:"format"`
-	Output      string        `yaml:"output"`
-	MaxPages    int           `yaml:"max_pages"`
-	Port            int           `yaml:"port"`
-	ExcludeNoindex  bool                    `yaml:"exclude_noindex"`
-	ExcludeURLs     []string                `yaml:"exclude_urls"`
-	OnlyURLs        []string                `yaml:"only_urls"`
-	URLMapper       []valueobject.URLMapping `yaml:"url_mapper"`
+	Mode           string                   `yaml:"mode"`
+	Dir            string                   `yaml:"dir"`
+	URL            string                   `yaml:"url"`
+	FailOn         string                   `yaml:"fail_on"`
+	Ignore         []string                 `yaml:"ignore"`
+	Only           []string                 `yaml:"only"`
+	StartCmd       StringOrArray            `yaml:"start_cmd"`
+	WaitFor        StringOrArray            `yaml:"wait_for"`
+	WaitTimeout    time.Duration            `yaml:"wait_timeout"`
+	Format         string                   `yaml:"format"`
+	Output         string                   `yaml:"output"`
+	MaxPages       int                      `yaml:"max_pages"`
+	Port           int                      `yaml:"port"`
+	ExcludeNoindex bool                     `yaml:"exclude_noindex"`
+	ExcludeURLs    []string                 `yaml:"exclude_urls"`
+	OnlyURLs       []string                 `yaml:"only_urls"`
+	URLMapper      []valueobject.URLMapping `yaml:"url_mapper"`
 }
 
 func DefaultConfig() Config {

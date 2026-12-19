@@ -1,10 +1,10 @@
-# Booltools SEO Crawler
+# Google Console SEO & GEO
 
 > Free, open-source website auditor for SEO and AI search readiness. Analyzes websites for 130+ checks across technical SEO, on-page optimization, performance, security, structured data, and generative engine optimization (GEO). Built with Go (backend) and Astro (frontend).
 
 ## Overview
 
-Booltools SEO Crawler is a comprehensive SEO analysis tool that crawls websites and evaluates them against 130+ rules across 15 categories. It provides actionable reports with fix instructions, real-time progress visualization, and can be integrated into CI/CD pipelines to catch SEO regressions before production deployment.
+Google Console SEO & GEO is a comprehensive SEO analysis tool that crawls websites and evaluates them against 130+ rules across 15 categories. It provides actionable reports with fix instructions, real-time progress visualization, and can be integrated into CI/CD pipelines to catch SEO regressions before production deployment.
 
 ## Audit Categories
 
@@ -154,12 +154,8 @@ POST /api/crawl
 ## Installation
 
 ```bash
-git clone https://github.com/henosch/google-console-seo-geo.git
-cd booltools-seo-crawler
-go mod tidy
-cd web && npm install && cd ..
-make dev        # Backend on port 8080
-make web-dev    # Frontend on port 4321
+docker run -d -p 9911:9911 -v seo-geo-data:/app/data monzal/google-console-seo-geo
+# open http://localhost:9911 ; settings: config/default.env -> config/custom.env
 ```
 
 ## Technology Stack
@@ -175,6 +171,6 @@ make web-dev    # Frontend on port 4321
 
 - Website: https://henosch.github.io/google-console-seo-geo/
 - Source Code: https://github.com/henosch/google-console-seo-geo
-- GitHub Action: https://github.com/marketplace/actions/booltools-seo-crawler
+- GitHub Action: https://github.com/henosch/google-console-seo-geo#github-actions
 - License: MIT
-- Author: Booltools (https://github.com/booltools)
+- Author: henosch@github (https://github.com/henosch)

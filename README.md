@@ -1,36 +1,154 @@
 <p align="center">
-  <img src="web/public/screenshots/home.png" alt="Google Console SEO &amp; GEO — Home" width="700" />
+  <img src="web/public/screenshots/home.png" alt="Google Console SEO &amp; GEO — start page" width="760" />
 </p>
 
 <h1 align="center">Google Console SEO &amp; GEO</h1>
 
 <p align="center">
-  <strong>Open-source website auditor for SEO and AI search readiness</strong>
+  <strong>Self-hosted website audit for Google, Search Console, Bing and AI search</strong>
 </p>
 
 <p align="center">
   <a href="https://github.com/henosch/google-console-seo-geo/actions/workflows/ci.yml"><img src="https://github.com/henosch/google-console-seo-geo/actions/workflows/ci.yml/badge.svg?branch=master" alt="CI" /></a>
+  <a href="https://hub.docker.com/r/monzal/google-console-seo-geo"><img src="https://img.shields.io/docker/v/monzal/google-console-seo-geo?sort=semver&amp;logo=docker&amp;label=docker" alt="Docker" /></a>
+  <a href="https://hub.docker.com/r/monzal/google-console-seo-geo"><img src="https://img.shields.io/docker/pulls/monzal/google-console-seo-geo?logo=docker" alt="Docker pulls" /></a>
+  <a href="https://github.com/henosch/google-console-seo-geo/releases"><img src="https://img.shields.io/github/v/release/henosch/google-console-seo-geo" alt="Release" /></a>
   <a href="https://github.com/henosch/google-console-seo-geo/blob/master/LICENSE"><img src="https://img.shields.io/github/license/henosch/google-console-seo-geo" alt="License" /></a>
-  <a href="https://github.com/henosch/google-console-seo-geo/releases"><img src="https://img.shields.io/github/v/release/henosch/google-console-seo-geo?include_prereleases" alt="Release" /></a>
-  <img src="https://img.shields.io/badge/Go-1.26+-00ADD8?logo=go" alt="Go" />
+  <img src="https://img.shields.io/badge/Go-1.26-00ADD8?logo=go" alt="Go" />
   <img src="https://img.shields.io/badge/Astro-6-BC52EE?logo=astro" alt="Astro" />
 </p>
 
 <p align="center">
   <a href="https://henosch.github.io/google-console-seo-geo/">Website</a> •
   <a href="#quick-start">Quick Start</a> •
+  <a href="#configuration">Configuration</a> •
   <a href="#features">Features</a> •
   <a href="#screenshots">Screenshots</a> •
-  <a href="#cicd-sdk">CI/CD SDK</a> •
-  <a href="#api-reference">API</a> •
-  <a href="#contributing">Contributing</a>
+  <a href="#cicd-cli">CI/CD</a> •
+  <a href="CHANGELOG.md">Changelog</a>
 </p>
 
 ---
 
-Analyze any website with **187 checks in 19 categories**: Google Search Central requirements, the problems **Google Search Console** reports, **Core Web Vitals** from PageSpeed Insights, Bing & Copilot, technical and on-page SEO, structured data, security, ads and analytics, and **generative engine optimization (GEO)** for AI search. Every finding says whether it comes from Google, Bing or is an SEO rule of thumb, and how to fix it. Export reports for your team or feed them directly to AI agents.
+Analyze any website with **187 checks in 19 categories**: Google Search Central requirements, the problems **Google Search Console** reports, **Core Web Vitals** from PageSpeed Insights, Bing & Copilot, technical and on-page SEO, structured data, security, ads and analytics, and **generative engine optimization (GEO)** for AI search. Every finding says whether it comes from Google, Bing or is an SEO rule of thumb, and how to fix it.
 
-Built with **Go** (backend) and **Astro** (frontend). Includes a **CI/CD SDK** to catch SEO regressions before they reach production.
+Everything runs in **one Docker image** (`linux/amd64`, `linux/arm64`): the container is its own web server, with HTTPS via Let's Encrypt built in. No Apache, Caddy or nginx needed — but it works behind them too.
+
+## Quick Start
+
+```bash
+docker run -d --name google-console-seo-geo -p 9911:9911 \
+  -v seo-geo-data:/app/data --restart unless-stopped \
+  monzal/google-console-seo-geo
+```
+
+Open **http://localhost:9911** and enter a domain.
+
+### With Docker Compose
+
+```bash
+git clone https://github.com/henosch/google-console-seo-geo.git
+cd google-console-seo-geo
+cp config/default.env config/custom.env    # your settings (git-ignored)
+ln -s config/custom.env .env               # compose reads the ports from it
+docker compose up -d
+```
+
+Or let the installer ask the questions and write `config/custom.env`:
+
+```bash
+./install.sh             # interactive (English/German, follows LANG)
+./install.sh --dry-run   # only write the generated files to ./install-out/
+```
+
+It sets up the container alone (plain HTTP, HTTPS with Let's Encrypt, or an existing certbot certificate) or behind Caddy or Apache that already run on the host (one proxy rule, access protection with login and/or IP ranges). All answers can be preset with `SEO_*` variables, listed in the header of `install.sh`.
+
+### Update
+
+```bash
+docker compose pull && docker compose up -d
+```
+
+Reports are kept in the data volume. Every release is a Docker tag (`monzal/google-console-seo-geo:1.0.0`); `latest` follows the newest release. See the [changelog](CHANGELOG.md); the running version is shown in the footer and in `/api/health`.
+
+## Configuration
+
+All settings live in [`config/default.env`](config/default.env), with an explanation for each. Copy it to `config/custom.env` and change only what you need — `custom.env` wins over the defaults and over `docker run -e`. Changes need a restart, never a rebuild.
+
+| Setting | Default | Meaning |
+| ------- | ------- | ------- |
+| `PUBLIC_PORT` | `9911` | Host port of the app (443 with HTTPS, 80 without) |
+| `PUBLIC_HTTP_PORT` | `9980` | Host port for HTTP → HTTPS redirect (80 for public HTTPS) |
+| `BIND_ADDRESS` | `0.0.0.0` | `127.0.0.1` = only reachable from the host |
+| `BASE_PATH` | `/` | Serve under a subpath, e.g. `/seo` |
+| `SITE_URL` | — | Public URL for canonical / Open Graph links |
+| `ACME_DOMAINS`, `ACME_EMAIL` | — | HTTPS with automatic Let's Encrypt certificates |
+| `LETSENCRYPT_DOMAIN`, `LETSENCRYPT_DIR` | — | HTTPS with an existing certbot certificate |
+| `TLS_CERT_FILE`, `TLS_KEY_FILE` | — | HTTPS with any other certificate |
+| `TRUST_PROXY` | `false` | `true` only behind a reverse proxy that sets `X-Forwarded-For` |
+| `CRAWL_WORKERS` | `3` | Audits running at the same time |
+| `API_RATE_LIMIT` | `30` | API requests per minute and client IP |
+| `PAGESPEED_API_KEY` | — | Enables Core Web Vitals (PageSpeed Insights) |
+| `PAGESPEED_EXTERNAL_DAILY_LIMIT` | `3` | PageSpeed audits per day for outside clients |
+| `PAGESPEED_UNLIMITED_CIDRS`, `PAGESPEED_UNLIMITED_HOSTS` | — | Clients without limit (LAN is always unlimited) |
+
+With plain `docker run`, mount the file: `-v "$PWD/custom.env:/app/config/custom.env:ro"`.
+
+### Typical setups
+
+**LAN, no port in the URL**
+
+```env
+PUBLIC_PORT=80
+```
+
+**Own domain with HTTPS** (ports 80 and 443 free on the host, DNS pointing to it)
+
+```env
+PUBLIC_PORT=443
+PUBLIC_HTTP_PORT=80
+ACME_DOMAINS=seo.example.com
+ACME_EMAIL=you@example.com
+SITE_URL=https://seo.example.com
+```
+
+**Existing certbot certificate**
+
+```env
+PUBLIC_PORT=443
+PUBLIC_HTTP_PORT=80
+LETSENCRYPT_DOMAIN=seo.example.com
+LETSENCRYPT_DIR=/etc/letsencrypt
+```
+
+**Behind an existing web server** (Apache, Caddy, nginx keep ports 80/443)
+
+```env
+BIND_ADDRESS=127.0.0.1
+BASE_PATH=/seo
+TRUST_PROXY=true
+```
+
+```apache
+ProxyPass        /seo/ http://127.0.0.1:9911/seo/ flushpackets=on
+ProxyPassReverse /seo/ http://127.0.0.1:9911/seo/
+```
+
+```caddy
+handle /seo/* {
+    reverse_proxy 127.0.0.1:9911 {
+        flush_interval -1
+    }
+}
+```
+
+The progress stream uses Server-Sent Events: the proxy must not buffer it (`flushpackets=on`, `flush_interval -1`, nginx `proxy_buffering off`).
+
+> The app has no login of its own. If it is reachable from the internet, protect it (firewall, VPN, or login/IP rules in your proxy — `install.sh` can set them up).
+
+### PageSpeed Insights (optional)
+
+Set a free API key from the Google Cloud console ("PageSpeed Insights API") as `PAGESPEED_API_KEY` in `config/custom.env`. The report then shows LCP, INP and CLS (real-user data from the Chrome UX Report when available) and whether an audit was measured. Never commit `custom.env`.
 
 ## Features
 
@@ -41,7 +159,9 @@ Built with **Go** (backend) and **Astro** (frontend). Includes a **CI/CD SDK** t
 - **Bing & Copilot** — sitemap discovery and lastmod, noarchive/nocache, Bing Webmaster Tools verification
 - **GEO and Agent Readiness** — AI crawler access, llms.txt, citability, entity authority, agent discovery files; separate scores
 - **Ads & Analytics** — ads.txt, AdSense consent (CMP), consent mode v2, legacy Universal Analytics; scored only on sites that use ads or tracking
-- **Report filters** — one click for *Google only*, *Search Console* or a severity (critical/high/medium/low); filters combine
+- **Practical report** — category sidebar, sticky filter bar with text search (`/`), one click for *Google only*, *Search Console* or a severity (filters combine), expand/collapse all, CSV / AI fix list / PDF at the top
+- **Dark design** by default, light theme switchable in the header
+- **Recent audits** on the start page (stored only in your browser); quick presets right below the domain field
 - **Real-time progress** — live issues via Server-Sent Events, plus a countdown for the site analysis phase
 - **Rule presets** — Search Console, Google only, Full Scan, Essential, Blog, E-Commerce, Video, Landing Page, Technical, GEO, Bing, Analytics, AdSense
 - **Export** as CSV or Markdown (AI-agent-friendly); all findings are selected, narrow it to Google or Search Console with one click
@@ -49,81 +169,21 @@ Built with **Go** (backend) and **Astro** (frontend). Includes a **CI/CD SDK** t
 - **Ad-blocker aware** — links behind bot challenges (Cloudflare, captcha) and hosts blocked by a DNS ad blocker on the crawler's network are not reported as broken
 - **CI/CD SDK** — standalone CLI binary for deployment pipelines
 - **Localhost crawling** — test your dev server before deploying
-- **Self-hosting** — Docker image, interactive installer for Caddy or Apache, subpath hosting (e.g. `/seo`)
+- **One Docker image** — its own web server with built-in HTTPS (Let's Encrypt), runs alone or behind Caddy, Apache or nginx, subpath hosting (e.g. `/seo`)
 
 ## Screenshots
 
-### Audit Report
+### Audit report
 
 <p align="center">
-  <img src="web/public/screenshots/report.png" alt="Audit Report" width="700" />
+  <img src="web/public/screenshots/report.png" alt="Audit report" width="760" />
 </p>
 
 ### Documentation
 
 <p align="center">
-  <img src="web/public/screenshots/docs.png" alt="Documentation" width="700" />
+  <img src="web/public/screenshots/docs.png" alt="Documentation" width="760" />
 </p>
-
-## Quick Start
-
-### Prerequisites
-
-- **Go** 1.26.2+
-- **Node.js** 22.12+ (Astro 6)
-
-### Install and run
-
-```bash
-git clone https://github.com/henosch/google-console-seo-geo.git
-cd booltools-seo-crawler
-
-# Install dependencies
-go mod tidy
-cd web && npm install && cd ..
-
-# Terminal 1 — Backend (port 8080)
-make dev
-
-# Terminal 2 — Frontend (port 4321)
-make web-dev
-```
-
-Open **http://localhost:4321** in your browser.
-
-### Run with Docker
-
-```bash
-docker compose up --build -d
-curl localhost:8080/api/health
-```
-
-The API listens on `127.0.0.1:8080`, the UI on `127.0.0.1:14321`.
-
-### Install behind Caddy or Apache
-
-```bash
-./install.sh             # interactive (English/German, follows LANG)
-./install.sh --dry-run   # only write the generated files to ./install-out/
-./install.sh --yes       # take presets from SEO_* environment variables
-```
-
-The installer asks for the reverse proxy (Caddy, Apache or none), domain, public path (`/` or a subpath such as `/seo`) and access protection (Basic Auth and/or IP ranges), optionally sets up PageSpeed Insights, builds the container and writes, validates and reloads the proxy config. All `SEO_*` presets are listed in the header of `install.sh`; keep your real values in a git-ignored wrapper such as `install.local.sh`. See `info.txt` (Caddy) and `apache_info.txt` (Apache subpath) for manual setups.
-
-`BASE_PATH` and `SITE_URL` are build arguments: changing the path needs a rebuild (`docker-compose.override.yml`, see `docker-compose.override.yml.example`).
-
-### PageSpeed Insights (optional)
-
-Copy `seo-crawler.env.example` to `seo-crawler.env` (git-ignored; the installer can write it) and set a free API key from the Google Cloud console ("PageSpeed Insights API"):
-
-| Variable | Meaning |
-| -------- | ------- |
-| `PAGESPEED_API_KEY` | Enables `cwv_lcp`, `cwv_inp`, `cwv_cls` and `mobile_tap_targets`; without it they are skipped |
-| `PAGESPEED_EXTERNAL_DAILY_LIMIT` | Crawls per day that may use PageSpeed for outside clients (together); empty = unlimited. Beyond it crawls run without PageSpeed |
-| `PAGESPEED_UNLIMITED_CIDRS` | Extra unlimited ranges; loopback and private networks always are |
-| `PAGESPEED_UNLIMITED_HOSTS` | Host names whose current IPs are unlimited (e.g. a DynDNS name) |
-
-The client IP is the last `X-Forwarded-For` entry (the one your proxy appends). The report shows whether a crawl was measured ("Measured with PageSpeed Insights" or "Not measured"). Never commit `seo-crawler.env`.
 
 ## How It Works
 
@@ -146,38 +206,6 @@ Every rule has a basis, shown as a badge in the rule picker and the report:
 | **GEO / AI** | AI search and agent readiness | Separate GEO and Agent Readiness scores |
 
 The crawler has no access to your Search Console. It finds the causes of what Search Console would report, so you can fix them before Google lists them. Search Console's Mobile Usability report and Lighthouse's font-size audit are retired, so mobile readability checks (font size, zoom, tap targets) are rules of thumb.
-
-## Architecture
-
-```
-booltools-seo-crawler/
-├── cmd/
-│   ├── server/              # Web server entry point
-│   └── seo-crawler/         # CLI/SDK binary
-├── internal/
-│   ├── api/                 # HTTP handlers, router, middleware
-│   ├── application/         # Use cases, DTOs
-│   ├── domain/              # Entities, value objects, repository interfaces
-│   └── infrastructure/
-│       ├── analyzer/        # 187 rule implementations by category
-│       ├── crawler/         # Colly-based web crawler
-│       ├── pagespeed/       # PageSpeed Insights client and daily budget
-│       ├── persistence/     # SQLite repository
-│       └── queue/           # Worker pool, SSE progress broker
-├── tests/                   # Unit tests (mirrors internal/ structure)
-├── web/                     # Astro frontend (SSR)
-├── .github/                 # CI workflows, PR/issue templates
-├── Dockerfile
-└── Makefile
-```
-
-| Layer       | Technology                             |
-| ----------- | -------------------------------------- |
-| Backend     | Go, Chi router, Colly crawler, Goquery |
-| Database    | SQLite (modernc.org/sqlite, WAL mode)  |
-| Frontend    | Astro SSR with @astrojs/node           |
-| Concurrency | Goroutines, worker pool, SSE streaming |
-| SDK         | Standalone Go CLI binary               |
 
 ## Audit Categories
 
@@ -223,16 +251,9 @@ Ads and Analytics count towards the SEO score only on sites that use ads or trac
 | Analytics & Tracking   | Tracking setup and consent                                            |
 | AdSense / Monetization | ads.txt, consent and ad policies                                      |
 
-## CI/CD SDK
+## CI/CD CLI
 
-Catch SEO regressions in your deployment pipeline with the standalone CLI.
-
-### Build
-
-```bash
-make build-sdk
-# Output: bin/seo-crawler
-```
+Catch SEO regressions in your deployment pipeline with the standalone CLI. Binaries for Linux, macOS and Windows are attached to every [release](https://github.com/henosch/google-console-seo-geo/releases).
 
 ### Usage
 
@@ -295,9 +316,7 @@ ignore:
 #   - /blog/*
 ```
 
-### GitHub Actions (Marketplace Action)
-
-The easiest way — use the official [Marketplace action](https://github.com/marketplace/actions/booltools-seo-crawler):
+### GitHub Actions
 
 ```yaml
 name: SEO Audit
@@ -314,7 +333,7 @@ jobs:
       - run: npm ci
 
       - name: Run SEO audit
-        uses: henosch/google-console-seo-geo@v0
+        uses: henosch/google-console-seo-geo@v1
         with:
           mode: full
           url: http://localhost:3000
@@ -327,44 +346,18 @@ For static HTML sites (no server needed):
 
 ```yaml
 - name: Run SEO audit
-  uses: henosch/google-console-seo-geo@v0
+  uses: henosch/google-console-seo-geo@v1
   with:
     mode: static
     dir: ./dist
     fail-on: high
 ```
 
-### GitHub Actions (Manual Binary)
+Or download the binary directly:
 
-If you prefer downloading the binary directly:
-
-```yaml
-name: SEO Audit
-on: [pull_request]
-
-jobs:
-  seo:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "22"
-      - run: npm ci
-
-      - name: Download SEO Crawler SDK
-        run: |
-          curl -sL https://github.com/henosch/google-console-seo-geo/releases/latest/download/seo-crawler-linux-amd64 -o seo-crawler
-          chmod +x seo-crawler
-
-      - name: Run SEO audit
-        run: |
-          ./seo-crawler \
-            --mode=full \
-            --start-cmd="npm run dev" \
-            --wait-for=http://localhost:3000 \
-            --url=http://localhost:3000 \
-            --fail-on=high
+```bash
+curl -sL https://github.com/henosch/google-console-seo-geo/releases/latest/download/seo-crawler-linux-amd64 -o seo-crawler
+chmod +x seo-crawler
 ```
 
 ### CLI Flags
@@ -401,69 +394,30 @@ jobs:
 
 | Method | Endpoint                     | Description            |
 | ------ | ---------------------------- | ---------------------- |
-| `POST` | `/api/crawl`                 | Start a new crawl      |
+| `POST` | `/api/crawl`                 | Start a new audit      |
 | `GET`  | `/api/crawl/:id/progress`    | SSE progress stream    |
 | `GET`  | `/api/report/:id`            | Full audit report      |
 | `GET`  | `/api/report/:id/export/csv` | Export as CSV          |
 | `GET`  | `/api/report/:id/export/md`  | Export as Markdown     |
 | `GET`  | `/api/rules`                 | List rules and presets |
-| `GET`  | `/api/health`                | Health check           |
+| `GET`  | `/api/health`                | Health check and version |
 
-**Start a crawl:**
+Under a subpath the API is at `<BASE_PATH>/api/...`.
 
 ```bash
-curl -X POST http://localhost:8080/api/crawl \
+curl -X POST http://localhost:9911/api/crawl \
   -H "Content-Type: application/json" \
   -d '{"domain": "example.com"}'
 ```
 
-## Development
-
-```bash
-make build          # Build backend binary
-make build-sdk      # Build SDK CLI
-make build-all      # Build both
-make dev            # Run backend (dev mode)
-make test           # Run all tests
-make lint           # Run go vet
-make tidy           # Run go mod tidy
-make web-dev        # Start frontend dev server
-make web-build      # Build frontend for production
-make clean          # Remove build artifacts
-```
-
-> **Windows:** install Make with `winget install GnuWin32.Make`
-
 ## Documentation
 
-When running the app, full documentation is available at `/docs`:
-
-- **Overview** — features and architecture
-- **Getting Started** — installation and setup
-- **Web UI Guide** — using the web interface
-- **CI/CD SDK** — pipeline integration
-- **Rules Reference** — all 187 rules with examples and fix instructions
-- **Rule Presets** — preset details
-- **Localhost Crawling** — testing local development servers
-- **API Reference** — REST API endpoints
+The app includes its documentation at `/docs` (also on the [website](https://henosch.github.io/google-console-seo-geo/)): getting started, web UI guide, CI/CD CLI, all 187 rules with examples and fixes, rule presets, localhost crawling and the API.
 
 ## Contributing
 
-Contributions are welcome! Please read [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines on:
-
-- Setting up the development environment
-- Adding new audit rules
-- Code style and conventions
-- Pull request process
-
-See the [issue templates](.github/ISSUE_TEMPLATE/) for reporting bugs, requesting features, or proposing new rules.
-
-## Thanks
-
-Many thanks to [booltools-seo-crawler](https://github.com/booltools/booltools-seo-crawler) by MarceloBD (booltools) for the inspiration and the foundation this project grew from: the crawler, the rule engine, the CI/CD SDK and the original report UI. This project builds on it with Google Search Console and Search Central checks, Google-weighted scoring, Core Web Vitals via PageSpeed Insights, Bing & Copilot, ads and analytics rules, and self-hosting behind Caddy or Apache.
+Issues and pull requests are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md) and the [issue templates](.github/ISSUE_TEMPLATE/).
 
 ## License
 
-MIT License — see the [LICENSE](LICENSE) file.
-
-Copyright © 2026 henosch@github. Original work copyright © 2026 MarceloBD (booltools-seo-crawler).
+MIT License — see [LICENSE](LICENSE).

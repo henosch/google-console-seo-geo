@@ -37,7 +37,7 @@ interface Props {
   issues: Issue[];
 }
 
-const { label, score, issues } = Astro.props;
+const { category, label, score, issues } = Astro.props;
 
 const criticalCount = issues.filter((issue) => issue.severity === 'critical' && issue.result !== 'pass').length;
 const highCount = issues.filter((issue) => issue.severity === 'high' && issue.result !== 'pass').length;
@@ -92,7 +92,7 @@ const groupedEntries = Array.from(groupedMap.entries())
     basisOrder(a) - basisOrder(b));
 ---
 
-<details class="category" open={criticalCount > 0 || highCount > 0}>
+<details class="category" id={`cat-${category}`} data-category={category} open={criticalCount > 0 || highCount > 0}>
   <summary>
     <div class="cat-row">
       <span class="cat-name">{label}</span>
@@ -261,6 +261,7 @@ const groupedEntries = Array.from(groupedMap.entries())
     margin-bottom: 0.5rem;
     overflow: hidden;
     background: var(--surface);
+    box-shadow: var(--shadow);
   }
 
   summary {

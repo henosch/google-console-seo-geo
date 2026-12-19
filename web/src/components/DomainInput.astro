@@ -3,8 +3,8 @@
 
 <section class="hero">
   <div class="badge">Free &amp; Open Source</div>
-  <h1>Audit any website for<br /><span class="gradient-text">SEO &amp; AI readiness</span></h1>
-  <p class="subtitle">180+ checks based on Google Search Central, Core Web Vitals and Bing &mdash; plus SEO rules of thumb, GEO / AI readiness, ads and analytics.</p>
+  <h1>Audit your website for<br /><span class="gradient-text">Google, Bing &amp; AI search</span></h1>
+  <p class="subtitle">187 checks in one audit: Google Search Central, Search Console issues, Core Web Vitals, Bing &amp; Copilot, SEO rules of thumb, GEO / AI readiness, ads and analytics &mdash; with the fix for every finding.</p>
 
   <form id="crawl-form" class="crawl-form">
     <div class="input-row">
@@ -41,6 +41,8 @@
         <span>Advanced Options</span>
       </button>
     </div>
+
+    <div id="quick-presets" class="quick-presets" aria-label="Quick rule presets"></div>
 
     <div id="rules-panel" class="rules-panel" style="display:none;">
       <div class="rules-toolbar">
@@ -109,6 +111,15 @@
     <p id="form-error" class="form-error" style="display:none;"></p>
   </form>
 
+  <section id="recent-audits" class="recent" hidden aria-label="Recent audits">
+    <div class="recent-head">
+      <h2>Recent audits</h2>
+      <button type="button" id="recent-clear" class="recent-clear">Clear</button>
+    </div>
+    <ul id="recent-list" class="recent-list"></ul>
+    <p class="recent-note">Stored only in this browser.</p>
+  </section>
+
   <div class="features">
     <div class="feature">
       <div class="feature-icon-wrapper feature-icon-google">
@@ -143,7 +154,7 @@
       </div>
       <div>
         <strong>Actionable report</strong>
-        <p>What to fix on each page with ready-to-use snippets, exportable as CSV or AI fix list (Google findings pre-selected).</p>
+        <p>What to fix on each page with ready-to-use snippets, exportable as CSV, AI fix list or PDF; filter by Google, Search Console, severity or text.</p>
       </div>
     </div>
   </div>
@@ -199,6 +210,35 @@
 
   let allRuleKeys: string[] = [];
   let rulesLoaded = false;
+  let loadedPresets: PresetDefinition[] = [];
+  const quickPresets = document.getElementById('quick-presets') as HTMLDivElement;
+  const quickPresetKeys = ['full_scan', 'search_console', 'google', 'essential', 'geo_only'];
+
+  // Marks the chosen preset in the quick row and in the rules panel.
+  function markPreset(key: string): void {
+    document.querySelectorAll<HTMLButtonElement>('[data-preset]').forEach((button) => {
+      button.classList.toggle('preset-active', button.dataset.preset === key);
+    });
+  }
+
+  function renderQuickPresets(): void {
+    const chips = quickPresetKeys
+      .map((key) => loadedPresets.find((preset) => preset.key === key))
+      .filter((preset): preset is PresetDefinition => Boolean(preset));
+    if (chips.length === 0) return;
+    quickPresets.innerHTML = `<span class="quick-label">Check:</span>` + chips.map((preset) => `
+      <button type="button" class="quick-chip${preset.key === 'full_scan' ? ' preset-active' : ''}${preset.key === 'google' || preset.key === 'search_console' ? ' quick-chip-google' : ''}"
+        data-preset="${preset.key}" title="${escapeHtml(preset.description)} (${preset.ruleKeys.length} rules)">${escapeHtml(preset.label)}</button>
+    `).join('');
+    quickPresets.querySelectorAll<HTMLButtonElement>('.quick-chip').forEach((chip) => {
+      chip.addEventListener('click', () => {
+        const preset = loadedPresets.find((entry) => entry.key === chip.dataset.preset);
+        if (!preset) return;
+        applyPreset(preset.ruleKeys);
+        markPreset(preset.key);
+      });
+    });
+  }
 
   function getSelectedRuleKeys(): string[] {
     const checkboxes = rulesGrid.querySelectorAll<HTMLInputElement>('input[data-category]');
@@ -274,6 +314,7 @@
       if (!response.ok) throw new Error('Failed to load rules');
       const data: RulesApiResponse = await response.json();
       const { categories, presets } = data;
+      loadedPresets = presets;
 
       allRuleKeys = categories.flatMap((category) => category.rules.map((rule) => rule.key));
 
@@ -290,8 +331,7 @@
           const preset = presets.find((p) => p.key === presetKey);
           if (!preset) return;
           applyPreset(preset.ruleKeys);
-          presetsRow.querySelectorAll<HTMLButtonElement>('.preset-btn').forEach((b) => b.classList.remove('preset-active'));
-          button.classList.add('preset-active');
+          markPreset(presetKey);
         });
       });
 
@@ -433,6 +473,9 @@
     updateCounter();
   });
 
+  // Load the rules right away: the quick presets need them.
+  loadRules().then(renderQuickPresets);
+
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
     errorDisplay.style.display = 'none';
@@ -495,6 +538,12 @@
       }
 
       const data = await response.json();
+      try {
+        // Recent audits live only in this browser (localStorage).
+        const recent = JSON.parse(localStorage.getItem('recentAudits') || '[]').filter((entry: { id: string }) => entry.id !== data.id);
+        recent.unshift({ id: data.id, domain, startedAt: new Date().toISOString() });
+        localStorage.setItem('recentAudits', JSON.stringify(recent.slice(0, 8)));
+      } catch (_) { /* storage unavailable */ }
       window.location.href = withBase(`/report/${data.id}`);
     } catch (error) {
       errorDisplay.textContent = error instanceof Error ? error.message : 'Something went wrong';
@@ -526,7 +575,7 @@
   }
 
   h1 {
-    font-size: 2.75rem;
+    font-size: 3.3rem;
     font-weight: 700;
     letter-spacing: -0.03em;
     line-height: 1.15;
@@ -543,14 +592,14 @@
 
   .subtitle {
     color: var(--text-secondary);
-    font-size: 1.05rem;
-    max-width: 540px;
+    font-size: 1.2rem;
+    max-width: 700px;
     margin: 0 auto 2.5rem;
     line-height: 1.6;
   }
 
   .crawl-form {
-    max-width: 620px;
+    max-width: 680px;
     margin: 0 auto 4rem;
   }
 
@@ -587,7 +636,7 @@
     background: transparent;
     border: none;
     color: var(--text);
-    font-size: 0.9rem;
+    font-size: 1rem;
     font-family: var(--mono);
     outline: none;
   }
@@ -712,6 +761,35 @@
     color: var(--text);
     border-color: var(--accent);
   }
+
+  .quick-presets {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 0.4rem;
+    margin-top: 0.75rem;
+    min-height: 1.9rem;
+  }
+
+  :global(.quick-label) { font-size: 0.75rem; color: var(--text-muted); margin-right: 0.15rem; }
+
+  :global(.quick-chip) {
+    font: inherit;
+    font-size: 0.85rem;
+    padding: 0.35rem 0.9rem;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text-secondary);
+    cursor: pointer;
+    transition: border-color 0.15s, color 0.15s, background 0.15s;
+  }
+
+  :global(.quick-chip:hover) { border-color: var(--accent); color: var(--text); }
+  :global(.quick-chip-google) { color: var(--green); border-color: color-mix(in srgb, var(--green) 45%, transparent); }
+  :global(.quick-chip.preset-active) { background: var(--accent); border-color: var(--accent); color: #fff; }
+  :global(.quick-chip-google.preset-active) { background: var(--green); border-color: var(--green); color: #fff; }
 
   :global(.preset-btn.preset-google) {
     color: var(--green);
@@ -1055,8 +1133,8 @@
 
   .feature {
     display: flex;
-    gap: 0.875rem;
-    padding: 1.25rem;
+    gap: 1rem;
+    padding: 1.5rem;
     background: var(--bg);
     text-align: left;
   }
@@ -1090,19 +1168,21 @@
 
   .feature strong {
     display: block;
-    margin-bottom: 0.2rem;
-    font-size: 0.85rem;
+    margin-bottom: 0.3rem;
+    font-size: 1rem;
     font-weight: 600;
   }
 
   .feature p {
-    color: var(--text-muted);
-    font-size: 0.8rem;
-    line-height: 1.45;
+    color: var(--text-secondary);
+    font-size: 0.92rem;
+    line-height: 1.55;
   }
 
   @media (max-width: 720px) {
-    h1 { font-size: 2rem; }
+    h1 { font-size: 2.1rem; }
+    .subtitle { font-size: 1.05rem; }
+    .feature { padding: 1.15rem; }
 
     .features {
       grid-template-columns: 1fr;

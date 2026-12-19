@@ -1,6 +1,6 @@
-name: 'Booltools SEO Crawler'
+name: 'Google Console SEO & GEO'
 description: 'Run SEO and GEO audit checks on your website. Catches SEO regressions in pull requests before they reach production.'
-author: 'Booltools'
+author: 'henosch'
 
 branding:
   icon: 'search'

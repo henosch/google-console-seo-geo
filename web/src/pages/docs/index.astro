@@ -8,7 +8,7 @@ import DocsLayout from '../../layouts/DocsLayout.astro';
   <p>A comprehensive, open-source SEO and AI search (GEO) auditing tool. Analyze any website with 187 checks, including the problems Google Search Console reports, Core Web Vitals, Bing &amp; Copilot, technical SEO, on-page optimization, performance, security, structured data, and generative engine optimization.</p>
 
   <div class="docs-screenshot">
-    <img src={withBase('/screenshots/home.png')} alt="Booltools Seo Crawler — Home page" loading="lazy" />
+    <img src={withBase('/screenshots/home.png')} alt="Google Console SEO & GEO — Home page" loading="lazy" />
     <p class="docs-caption">Home page — enter a domain, pick a rule preset, and start analyzing.</p>
   </div>
 
@@ -58,9 +58,9 @@ import DocsLayout from '../../layouts/DocsLayout.astro';
   <h2>Frequently Asked Questions</h2>
   <dl>
     <dt>What makes this different from other SEO tools?</dt>
-    <dd>Booltools SEO Crawler is 100% free, open-source, and includes 24 GEO (Generative Engine Optimization) rules for AI search readiness that most paid tools don't cover. It also runs locally — your data never leaves your machine.</dd>
+    <dd>Google Console SEO & GEO is 100% free, open-source, and includes 24 GEO (Generative Engine Optimization) rules for AI search readiness that most paid tools don't cover. It also runs locally — your data never leaves your machine.</dd>
     <dt>Can I use it in my CI/CD pipeline?</dt>
-    <dd>Yes. The SDK is a standalone binary that exits with code 1 when issues are found above your configured threshold. It's available as a <a href="https://github.com/marketplace/actions/booltools-seo-crawler">GitHub Action</a> on the Marketplace.</dd>
+    <dd>Yes. The SDK is a standalone binary that exits with code 1 when issues are found above your configured threshold. It's available as a <a href="https://github.com/henosch/google-console-seo-geo#github-actions">GitHub Action</a> on the Marketplace.</dd>
     <dt>Does it support JavaScript-rendered pages?</dt>
     <dd>The crawler fetches server-rendered HTML. For SPAs that rely on client-side rendering, use the static mode with your pre-built output directory, or crawl against a running dev server.</dd>
     <dt>How many pages can it crawl?</dt>

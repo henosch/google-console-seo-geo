@@ -7,10 +7,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/booltools/booltools-seo-crawler/internal/domain/valueobject"
-	"github.com/booltools/booltools-seo-crawler/internal/infrastructure/analyzer"
-	"github.com/booltools/booltools-seo-crawler/internal/infrastructure/crawler"
-	"github.com/booltools/booltools-seo-crawler/internal/sdk"
+	"github.com/henosch/google-console-seo-geo/internal/domain/valueobject"
+	"github.com/henosch/google-console-seo-geo/internal/infrastructure/analyzer"
+	"github.com/henosch/google-console-seo-geo/internal/infrastructure/crawler"
+	"github.com/henosch/google-console-seo-geo/internal/sdk"
 )
 
 func main() {

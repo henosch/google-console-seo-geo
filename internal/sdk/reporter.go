@@ -8,7 +8,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/booltools/booltools-seo-crawler/internal/domain/valueobject"
+	"github.com/henosch/google-console-seo-geo/internal/domain/valueobject"
 )
 
 const (
@@ -22,21 +22,21 @@ const (
 )
 
 const (
-	ExitCodePass          = 0
-	ExitCodeFail          = 1
-	ExitCodeConfigError   = 2
+	ExitCodePass        = 0
+	ExitCodeFail        = 1
+	ExitCodeConfigError = 2
 )
 
 type ReportOutput struct {
-	Mode       string              `json:"mode"`
-	TotalPages int                 `json:"totalPages"`
-	TotalRules int                 `json:"totalRules"`
-	Passed     int                 `json:"passed"`
-	Warnings   int                 `json:"warnings"`
-	Failures   int                 `json:"failures"`
-	Issues     []ReportIssue       `json:"issues"`
-	ExitCode   int                 `json:"exitCode"`
-	Verdict    string              `json:"verdict"`
+	Mode       string        `json:"mode"`
+	TotalPages int           `json:"totalPages"`
+	TotalRules int           `json:"totalRules"`
+	Passed     int           `json:"passed"`
+	Warnings   int           `json:"warnings"`
+	Failures   int           `json:"failures"`
+	Issues     []ReportIssue `json:"issues"`
+	ExitCode   int           `json:"exitCode"`
+	Verdict    string        `json:"verdict"`
 }
 
 type ReportIssue struct {

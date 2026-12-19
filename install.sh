@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# install.sh - install booltools-seo-crawler (Docker) behind Caddy or Apache.
+# install.sh - install google-console-seo-geo (Docker image monzal/google-console-seo-geo)
 #
 #   ./install.sh             interactive install
 #   ./install.sh --dry-run   ask the same questions, but only write the generated
@@ -7,38 +7,44 @@
 #   ./install.sh --yes       take every preset/default without asking (see SEO_* below)
 #
 # What it does
-#   1. asks which reverse proxy you use (Caddy / Apache / none)
-#   2. asks for domain, public path (/ or e.g. /seo), access protection
-#   3. writes docker-compose.override.yml (BASE_PATH / SITE_URL build args)
-#   4. optional: writes seo-crawler.env with a PageSpeed Insights API key
-#      (Core Web Vitals; git-ignored, mode 600)
-#   5. builds + starts the container (ports bound to 127.0.0.1 only)
-#   6. writes the proxy config, validates it, backs up what it changes, reloads the proxy
+#   1. asks how the app is published:
+#        - the container is the web server (no Caddy/Apache; plain HTTP, or HTTPS with
+#          Let's Encrypt or an existing certbot certificate)
+#        - behind Caddy or Apache that already run on this host (one proxy rule)
+#   2. asks for domain, public path (/ or e.g. /seo), access protection (proxy modes)
+#   3. writes config/custom.env (git-ignored, mode 600; only the values it asks for,
+#      everything else stays as in config/default.env) and links .env to it
+#   4. optional: PageSpeed Insights API key (Core Web Vitals) into config/custom.env
+#   5. pulls and starts the container
+#   6. proxy modes: writes the proxy config, validates it, backs up what it changes, reloads
 #
 # Presets: every answer can be preset with an environment variable, it then becomes
 # the default of the question (or the answer, with --yes). Keep your real values in
 # a git-ignored wrapper script, e.g. install.local.sh, that exports them and runs
 # this script. Variables:
-#   SEO_PROXY=caddy|apache|none   SEO_DOMAIN   SEO_BASE_PATH   SEO_PUBLIC_PORT
+#   SEO_PROXY=none|caddy|apache    SEO_DOMAIN   SEO_BASE_PATH   SEO_PUBLIC_PORT
+#   SEO_APP_PORT                   (host port of the container, default 9911; proxy modes: 127.0.0.1 only)
+#   SEO_TLS=acme|certbot|off       (mode none: HTTPS from Let's Encrypt, existing certbot cert, or plain HTTP)
+#   SEO_ACME_EMAIL                 (mode none + acme: contact address for Let's Encrypt)
 #   SEO_AUTH=y|n   SEO_AUTH_USER   SEO_ALLOW_IPS="cidr cidr"   SEO_HTPASSWD_FILE
 #   SEO_SET_PASSWORD=y|n           (Apache: (re)set the password of an existing user)
-#   SEO_REBUILD=y|n                (build and start the container)
+#   SEO_START=y|n                  (pull and start the container)
 #   SEO_CADDYFILE                  (default /etc/caddy/Caddyfile)
 #   SEO_APACHE_VHOST               (existing SSL vhost file for a subpath)
-#   SEO_APACHE_CONF                (snippet path, default conf-available/booltools-seo-crawler.conf)
-#   SEO_APACHE_DEFINE              (guard name, default BOOLTOOLS_SEO_CRAWLER)
+#   SEO_APACHE_CONF                (snippet path, default conf-available/google-console-seo-geo.conf)
+#   SEO_APACHE_DEFINE              (guard name, default GOOGLE_CONSOLE_SEO_GEO)
 #   SEO_APACHE_ACCESS_FILE         (file with your own Require/Auth lines, replaces the generated ones)
 #   SEO_APACHE_CSP=y|n             (app specific Content-Security-Policy, allows Google Fonts)
 #   SEO_APACHE_MODSEC_FIX=y|n      (disable ModSecurity rule 200002 for the API only)
 #   SEO_PAGESPEED=y|n              (configure PageSpeed Insights / Core Web Vitals)
-#   SEO_PAGESPEED_KEEP=y|n         (keep an existing seo-crawler.env, default y)
+#   SEO_PAGESPEED_KEEP=y|n         (keep PageSpeed values already in config/custom.env, default y)
 #   SEO_PAGESPEED_API_KEY          (only for --yes; otherwise the key is asked hidden)
-#   SEO_PAGESPEED_LIMIT            (PageSpeed crawls per day for outside clients, default 3)
+#   SEO_PAGESPEED_LIMIT            (PageSpeed audits per day for outside clients, default 3)
 #   SEO_PAGESPEED_UNLIMITED_CIDRS  (extra unlimited ranges; LAN/private ranges always are)
 #   SEO_PAGESPEED_UNLIMITED_HOSTS  (host names whose IPs are unlimited, e.g. your DynDNS name)
 #
 # Passwords are never read by this script: htpasswd / caddy hash-password prompt you directly.
-# The PageSpeed key is read without echo and only written to seo-crawler.env, never printed.
+# The PageSpeed key is read without echo and only written to config/custom.env, never printed.
 set -euo pipefail
 
 # apache2ctl, a2enmod etc. live in sbin, which is often not in a normal user's PATH
@@ -51,8 +57,7 @@ cd "$REPO_DIR"
 DRY_RUN=0
 ASSUME_YES=0
 OUT_DIR="$REPO_DIR/install-out"
-API_PORT=8080
-UI_PORT=14321 # host port of the UI, see docker-compose.yml (127.0.0.1:14321 -> container 4321)
+CONTAINER=google-console-seo-geo
 
 for arg in "$@"; do
   case "$arg" in
@@ -165,7 +170,7 @@ put_file() { # put_file SRC DEST [mode]: install a generated file (dry-run: unde
 
 backup_file() { # backup_file FILE -> prints backup path (empty if file does not exist)
   local f=$1 b
-  b="/root/booltools-seo-backup-$(date +%Y%m%d-%H%M%S)"
+  b="/root/google-console-seo-geo-backup-$(date +%Y%m%d-%H%M%S)"
   if [ "$DRY_RUN" = 1 ]; then return 0; fi
   if $SUDO test -e "$f"; then
     $SUDO mkdir -p "$b"
@@ -178,14 +183,15 @@ TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 
 # ---------------------------------------------------------------- questions
-say "booltools-seo-crawler installer" "booltools-seo-crawler Installation"
+say "google-console-seo-geo installer" "google-console-seo-geo Installation"
 [ "$DRY_RUN" = 1 ] && say "DRY RUN: files go to $OUT_DIR, nothing on the system is changed." \
   "DRY RUN: Dateien landen in $OUT_DIR, am System wird nichts geändert."
 echo
-say "Which web server should publish the app?" "Welcher Webserver soll die App veröffentlichen?"
-echo "  1) Caddy"
-echo "  2) Apache"
-say "  3) none (only start the container on 127.0.0.1)" "  3) keiner (Container nur auf 127.0.0.1 starten)"
+say "How should the app be published?" "Wie soll die App veröffentlicht werden?"
+say "  1) behind Caddy (already running on this host)" "  1) hinter Caddy (läuft schon auf diesem Host)"
+say "  2) behind Apache (already running on this host)" "  2) hinter Apache (läuft schon auf diesem Host)"
+say "  3) no web server: the container serves it (HTTP or HTTPS with Let's Encrypt)" \
+  "  3) kein Webserver: der Container liefert aus (HTTP oder HTTPS mit Let's Encrypt)"
 PROXY="" PROXY_DEFAULT=""
 case "${SEO_PROXY:-}" in
   1 | caddy | Caddy) PROXY_DEFAULT=1 ;;
@@ -202,27 +208,57 @@ done
 DOMAIN=""
 BASE_PATH="/"
 PUBLIC_PORT=443
-if [ "$PROXY" != 3 ]; then
+TLS_MODE=off
+ACME_EMAIL=""
+APP_PORT="${SEO_APP_PORT:-9911}"
+valid_port "$APP_PORT" || die "Invalid SEO_APP_PORT: $APP_PORT" "Ungültiger SEO_APP_PORT: $APP_PORT"
+
+if [ "$PROXY" = 3 ]; then
+  say "Ports 80/443 must be free on this host (no other web server on them) for HTTPS." \
+    "Für HTTPS müssen die Ports 80/443 auf diesem Host frei sein (kein anderer Webserver darauf)."
+  echo "  1) $(t "plain HTTP (LAN / test)" "nur HTTP (LAN / Test)")"
+  echo "  2) $(t "HTTPS, certificate from Let's Encrypt (the container gets and renews it)" "HTTPS, Zertifikat von Let's Encrypt (der Container holt und erneuert es)")"
+  echo "  3) $(t "HTTPS with an existing certbot certificate (/etc/letsencrypt)" "HTTPS mit vorhandenem certbot-Zertifikat (/etc/letsencrypt)")"
+  case "${SEO_TLS:-}" in acme) tls_default=2 ;; certbot) tls_default=3 ;; off) tls_default=1 ;; *) tls_default=1 ;; esac
+  while :; do
+    ask tls_choice "Choice" "Auswahl" "$tls_default"
+    case "$tls_choice" in 1) TLS_MODE=off ;; 2) TLS_MODE=acme ;; 3) TLS_MODE=certbot ;; *) warn "Enter 1, 2 or 3." "Bitte 1, 2 oder 3 eingeben."; continue ;; esac
+    break
+  done
+fi
+
+if [ "$PROXY" != 3 ] || [ "$TLS_MODE" != off ]; then
   while :; do
     ask_required DOMAIN "Domain (host name, e.g. seo.example.com)" "Domain (Hostname, z.B. seo.example.com)" "${SEO_DOMAIN:-}"
     valid_domain "$DOMAIN" && break
     [ "$ASSUME_YES" = 1 ] && die "Invalid SEO_DOMAIN: $DOMAIN" "Ungültige SEO_DOMAIN: $DOMAIN"
     warn "Not a valid host name." "Kein gültiger Hostname."
   done
-  while :; do
-    ask BASE_PATH "Public path ('/' = whole domain, '/seo' = under a subpath)" \
-      "Öffentlicher Pfad ('/' = ganze Domain, '/seo' = unter einem Unterpfad)" "${SEO_BASE_PATH:-/}"
-    BASE_PATH="$(normalize_path "$BASE_PATH")"
-    valid_path "$BASE_PATH" && break
-    [ "$ASSUME_YES" = 1 ] && die "Invalid SEO_BASE_PATH: $BASE_PATH" "Ungültiger SEO_BASE_PATH: $BASE_PATH"
-    warn "Invalid path." "Ungültiger Pfad."
-  done
-  while :; do
-    ask PUBLIC_PORT "Public HTTPS port" "Öffentlicher HTTPS-Port" "${SEO_PUBLIC_PORT:-443}"
-    valid_port "$PUBLIC_PORT" && break
-    [ "$ASSUME_YES" = 1 ] && die "Invalid SEO_PUBLIC_PORT: $PUBLIC_PORT" "Ungültiger SEO_PUBLIC_PORT: $PUBLIC_PORT"
-    warn "Invalid port." "Ungültiger Port."
-  done
+fi
+while :; do
+  ask BASE_PATH "Public path ('/' = whole domain, '/seo' = under a subpath)" \
+    "Öffentlicher Pfad ('/' = ganze Domain, '/seo' = unter einem Unterpfad)" "${SEO_BASE_PATH:-/}"
+  BASE_PATH="$(normalize_path "$BASE_PATH")"
+  valid_path "$BASE_PATH" && break
+  [ "$ASSUME_YES" = 1 ] && die "Invalid SEO_BASE_PATH: $BASE_PATH" "Ungültiger SEO_BASE_PATH: $BASE_PATH"
+  warn "Invalid path." "Ungültiger Pfad."
+done
+if [ "$PROXY" = 3 ] && [ "$TLS_MODE" = off ]; then
+  port_q_en="Host port for HTTP (80 = no port in the URL)" port_q_de="Host-Port für HTTP (80 = keine Portnummer in der URL)" port_default="${SEO_PUBLIC_PORT:-$APP_PORT}"
+else
+  port_q_en="Public HTTPS port" port_q_de="Öffentlicher HTTPS-Port" port_default="${SEO_PUBLIC_PORT:-443}"
+fi
+while :; do
+  ask PUBLIC_PORT "$port_q_en" "$port_q_de" "$port_default"
+  valid_port "$PUBLIC_PORT" && break
+  [ "$ASSUME_YES" = 1 ] && die "Invalid SEO_PUBLIC_PORT: $PUBLIC_PORT" "Ungültiger SEO_PUBLIC_PORT: $PUBLIC_PORT"
+  warn "Invalid port." "Ungültiger Port."
+done
+if [ "$TLS_MODE" = acme ]; then
+  ask_required ACME_EMAIL "E-mail for Let's Encrypt (expiry notices)" "E-Mail für Let's Encrypt (Ablauf-Hinweise)" "${SEO_ACME_EMAIL:-}"
+fi
+if [ "$TLS_MODE" = certbot ] && [ "$DRY_RUN" = 0 ] && ! $SUDO test -f "/etc/letsencrypt/live/$DOMAIN/fullchain.pem"; then
+  die "No certbot certificate in /etc/letsencrypt/live/$DOMAIN/." "Kein certbot-Zertifikat in /etc/letsencrypt/live/$DOMAIN/."
 fi
 
 SITE_URL=""
@@ -263,43 +299,58 @@ if [ "$PROXY" != 3 ]; then
   fi
 fi
 
-# ---------------------------------------------------------------- docker
-echo
-say "== Step 1: docker-compose.override.yml" "== Schritt 1: docker-compose.override.yml"
-OVERRIDE="$REPO_DIR/docker-compose.override.yml"
-[ "$DRY_RUN" = 1 ] && OVERRIDE="$TMP/docker-compose.override.yml"
-WRITE_OVERRIDE=1
-if [ -e "$REPO_DIR/docker-compose.override.yml" ] && [ "$DRY_RUN" = 0 ]; then
-  if grep -qE "^[[:space:]]*BASE_PATH:[[:space:]]*\"?$BASE_PATH\"?[[:space:]]*$" "$REPO_DIR/docker-compose.override.yml" &&
-    grep -qE "^[[:space:]]*SITE_URL:[[:space:]]*\"?$SITE_URL\"?[[:space:]]*$" "$REPO_DIR/docker-compose.override.yml"; then
-    say "docker-compose.override.yml already has these values, keeping it." \
-      "docker-compose.override.yml hat diese Werte schon, bleibt unverändert."
-    WRITE_OVERRIDE=0
-  else
-    yesno "docker-compose.override.yml exists with other values. Overwrite?" \
-      "docker-compose.override.yml existiert mit anderen Werten. Überschreiben?" y || WRITE_OVERRIDE=0
-  fi
+# ---------------------------------------------------------------- config
+CONFIG_DIR="$REPO_DIR/config"
+ENV_FILE="$CONFIG_DIR/custom.env"
+ENV_TARGET="$ENV_FILE"
+if [ "$DRY_RUN" = 1 ]; then
+  ENV_TARGET="$TMP/custom.env"
+  [ -e "$ENV_FILE" ] && cp "$ENV_FILE" "$ENV_TARGET"
 fi
-if [ "$WRITE_OVERRIDE" = 1 ]; then
-  {
-    echo "# Generated by install.sh (git-ignored; contains your domain)"
-    echo "services:"
-    echo "  app:"
-    echo "    build:"
-    echo "      args:"
-    echo "        BASE_PATH: $BASE_PATH"
-    echo "        SITE_URL: \"$SITE_URL\""
-  } >"$OVERRIDE"
-  if [ "$DRY_RUN" = 1 ]; then
-    mkdir -p "$OUT_DIR"
-    cp "$OVERRIDE" "$OUT_DIR/docker-compose.override.yml"
-    say "[dry-run] wrote $OUT_DIR/docker-compose.override.yml" "[dry-run] geschrieben: $OUT_DIR/docker-compose.override.yml"
-  else
-    say "wrote $OVERRIDE" "geschrieben: $OVERRIDE"
-  fi
-elif ! grep -qE "BASE_PATH:[[:space:]]*\"?$BASE_PATH\"?[[:space:]]*$" "$REPO_DIR/docker-compose.override.yml"; then
-  warn "Kept the existing override. Make sure it sets BASE_PATH=$BASE_PATH." \
-    "Bestehende Override-Datei behalten. Sie muss BASE_PATH=$BASE_PATH setzen."
+[ -e "$ENV_TARGET" ] || cp "$CONFIG_DIR/default.env" "$ENV_TARGET"
+chmod 600 "$ENV_TARGET"
+
+set_env() { # set_env KEY VALUE: replace KEY=... in custom.env, or append it
+  KEY="$1" VALUE="$2" awk '
+    BEGIN { k = ENVIRON["KEY"]; v = ENVIRON["VALUE"] }
+    $0 ~ "^" k "=" { print k "=" v; done = 1; next }
+    { print }
+    END { if (!done) print k "=" v }' "$ENV_TARGET" >"$ENV_TARGET.new"
+  cat "$ENV_TARGET.new" >"$ENV_TARGET" && rm -f "$ENV_TARGET.new"
+}
+get_env() { sed -n "s/^$1=//p" "$ENV_TARGET" | tail -1; }
+
+echo
+say "== Step 1: config/custom.env" "== Schritt 1: config/custom.env"
+set_env BASE_PATH "$BASE_PATH"
+set_env SITE_URL "$SITE_URL"
+if [ "$PROXY" = 3 ]; then
+  set_env BIND_ADDRESS 0.0.0.0
+  set_env TRUST_PROXY false
+  set_env PUBLIC_PORT "$PUBLIC_PORT"
+  case "$TLS_MODE" in
+    acme)
+      set_env PUBLIC_HTTP_PORT 80
+      set_env ACME_DOMAINS "$DOMAIN"
+      set_env ACME_EMAIL "$ACME_EMAIL"
+      set_env LETSENCRYPT_DOMAIN ""
+      set_env LETSENCRYPT_DIR "" ;;
+    certbot)
+      set_env PUBLIC_HTTP_PORT 80
+      set_env ACME_DOMAINS ""
+      set_env LETSENCRYPT_DOMAIN "$DOMAIN"
+      set_env LETSENCRYPT_DIR /etc/letsencrypt ;;
+    off)
+      set_env ACME_DOMAINS ""
+      set_env LETSENCRYPT_DOMAIN "" ;;
+  esac
+else
+  # behind the proxy: only reachable from this host, the proxy sets X-Forwarded-For
+  set_env BIND_ADDRESS 127.0.0.1
+  set_env PUBLIC_PORT "$APP_PORT"
+  set_env TRUST_PROXY true
+  set_env ACME_DOMAINS ""
+  set_env LETSENCRYPT_DOMAIN ""
 fi
 
 # ---------------------------------------------------------------- PageSpeed
@@ -307,19 +358,13 @@ echo
 say "== Step 1b: PageSpeed Insights (Core Web Vitals, optional)" "== Schritt 1b: PageSpeed Insights (Core Web Vitals, optional)"
 say "With a free Google API key the report shows LCP, INP and CLS of the homepage." \
   "Mit einem kostenlosen Google-API-Key zeigt der Report LCP, INP und CLS der Startseite."
-ENV_FILE="$REPO_DIR/seo-crawler.env"
-WRITE_ENV=1
-if [ -e "$ENV_FILE" ] && [ "$DRY_RUN" = 0 ]; then
-  if grep -qE '^PAGESPEED_API_KEY=.+' "$ENV_FILE"; then
-    key_state="$(t 'a PageSpeed key is set' 'ein PageSpeed-Key ist gesetzt')"
-  else
-    key_state="$(t 'no PageSpeed key' 'kein PageSpeed-Key')"
-  fi
-  if yesno "seo-crawler.env exists ($key_state). Keep it?" "seo-crawler.env existiert ($key_state). Behalten?" "${SEO_PAGESPEED_KEEP:-y}"; then
-    WRITE_ENV=0
-  fi
+ASK_PAGESPEED=1
+if [ -n "$(get_env PAGESPEED_API_KEY)" ] &&
+  yesno "A PageSpeed key is already set in config/custom.env. Keep the PageSpeed settings?" \
+    "In config/custom.env ist schon ein PageSpeed-Key gesetzt. PageSpeed-Einstellungen behalten?" "${SEO_PAGESPEED_KEEP:-y}"; then
+  ASK_PAGESPEED=0
 fi
-if [ "$WRITE_ENV" = 1 ]; then
+if [ "$ASK_PAGESPEED" = 1 ]; then
   pagespeed_default=n
   [ -n "${SEO_PAGESPEED_API_KEY:-}" ] && pagespeed_default=y
   if yesno "Use PageSpeed Insights (needs an API key from console.cloud.google.com)?" \
@@ -335,8 +380,8 @@ if [ "$WRITE_ENV" = 1 ]; then
     say "Outside clients share a daily PageSpeed budget; LAN and private networks are always unlimited." \
       "Externe Clients teilen sich ein Tageskontingent; LAN und private Netze sind immer unbegrenzt."
     while :; do
-      ask_optional PAGESPEED_LIMIT "PageSpeed crawls per day for outside clients (empty = unlimited)" \
-        "PageSpeed-Crawls pro Tag für externe Clients (leer = unbegrenzt)" "${SEO_PAGESPEED_LIMIT-3}"
+      ask_optional PAGESPEED_LIMIT "PageSpeed audits per day for outside clients (empty = unlimited)" \
+        "PageSpeed-Audits pro Tag für externe Clients (leer = unbegrenzt)" "${SEO_PAGESPEED_LIMIT-3}"
       [[ -z $PAGESPEED_LIMIT || $PAGESPEED_LIMIT =~ ^[0-9]+$ ]] && break
       [ "$ASSUME_YES" = 1 ] && die "Invalid SEO_PAGESPEED_LIMIT." "Ungültiges SEO_PAGESPEED_LIMIT."
       warn "Enter a number." "Bitte eine Zahl eingeben."
@@ -346,66 +391,65 @@ if [ "$WRITE_ENV" = 1 ]; then
     PAGESPEED_HOSTS="${SEO_PAGESPEED_UNLIMITED_HOSTS:-}"
     ask_optional PAGESPEED_HOSTS "Unlimited host names, e.g. your DynDNS name (optional)" \
       "Unbegrenzte Hostnamen, z.B. dein DynDNS-Name (optional)" "$PAGESPEED_HOSTS"
-    ENV_TARGET="$ENV_FILE"
-    [ "$DRY_RUN" = 1 ] && ENV_TARGET="$TMP/seo-crawler.env"
-    (
-      umask 077
-      {
-        echo "# Generated by install.sh (git-ignored; contains your API key, never commit it)"
-        if [ "$DRY_RUN" = 1 ]; then
-          echo "PAGESPEED_API_KEY=<hidden in dry-run>"
-        else
-          printf 'PAGESPEED_API_KEY=%s\n' "$PAGESPEED_KEY"
-        fi
-        echo "PAGESPEED_EXTERNAL_DAILY_LIMIT=$PAGESPEED_LIMIT"
-        echo "PAGESPEED_UNLIMITED_CIDRS=$PAGESPEED_CIDRS"
-        echo "PAGESPEED_UNLIMITED_HOSTS=$PAGESPEED_HOSTS"
-      } >"$ENV_TARGET"
-    )
+    if [ "$DRY_RUN" = 1 ]; then set_env PAGESPEED_API_KEY "<hidden in dry-run>"; else set_env PAGESPEED_API_KEY "$PAGESPEED_KEY"; fi
     unset PAGESPEED_KEY
-    if [ "$DRY_RUN" = 1 ]; then
-      mkdir -p "$OUT_DIR"
-      cp "$ENV_TARGET" "$OUT_DIR/seo-crawler.env"
-      say "[dry-run] wrote $OUT_DIR/seo-crawler.env (key not included)" "[dry-run] geschrieben: $OUT_DIR/seo-crawler.env (ohne Key)"
-    else
-      chmod 600 "$ENV_FILE"
-      say "wrote $ENV_FILE (mode 600)" "geschrieben: $ENV_FILE (Rechte 600)"
-    fi
+    set_env PAGESPEED_EXTERNAL_DAILY_LIMIT "$PAGESPEED_LIMIT"
+    set_env PAGESPEED_UNLIMITED_CIDRS "$PAGESPEED_CIDRS"
+    set_env PAGESPEED_UNLIMITED_HOSTS "$PAGESPEED_HOSTS"
   else
     say "Without PageSpeed the Core Web Vitals rules are skipped; everything else works." \
       "Ohne PageSpeed werden die Core-Web-Vitals-Regeln übersprungen; alles andere läuft."
   fi
 fi
 
-echo
-say "== Step 2: build and start the container" "== Schritt 2: Container bauen und starten"
 if [ "$DRY_RUN" = 1 ]; then
-  say "[dry-run] docker compose up --build -d" "[dry-run] docker compose up --build -d"
-elif ! yesno "Build and (re)start the container now?" "Container jetzt bauen und (neu) starten?" "${SEO_REBUILD:-y}"; then
-  say "Skipped. Later: docker compose up --build -d" "Übersprungen. Später: docker compose up --build -d"
+  mkdir -p "$OUT_DIR"
+  sed 's/^PAGESPEED_API_KEY=.\+/PAGESPEED_API_KEY=<hidden>/' "$ENV_TARGET" >"$OUT_DIR/custom.env"
+  say "[dry-run] wrote $OUT_DIR/custom.env (key not included)" "[dry-run] geschrieben: $OUT_DIR/custom.env (ohne Key)"
+else
+  ln -sfn config/custom.env "$REPO_DIR/.env"
+  say "wrote $ENV_FILE (mode 600), .env -> config/custom.env" "geschrieben: $ENV_FILE (Rechte 600), .env -> config/custom.env"
+fi
+
+# ---------------------------------------------------------------- container
+echo
+say "== Step 2: pull and start the container" "== Schritt 2: Container holen und starten"
+if [ "$DRY_RUN" = 1 ]; then
+  say "[dry-run] docker compose pull && docker compose up -d" "[dry-run] docker compose pull && docker compose up -d"
+elif ! yesno "Pull and (re)start the container now?" "Container jetzt holen und (neu) starten?" "${SEO_START:-${SEO_REBUILD:-y}}"; then
+  say "Skipped. Later: docker compose pull && docker compose up -d" "Übersprungen. Später: docker compose pull && docker compose up -d"
 else
   command -v docker >/dev/null 2>&1 || die "Docker is not installed." "Docker ist nicht installiert."
   DOCKER=(docker)
   if ! docker info >/dev/null 2>&1; then DOCKER=(sudo docker); fi
   "${DOCKER[@]}" compose version >/dev/null 2>&1 || die "'docker compose' (v2) is missing." "'docker compose' (v2) fehlt."
-  "${DOCKER[@]}" compose up --build -d
-  say "Waiting for the API on 127.0.0.1:$API_PORT ..." "Warte auf die API auf 127.0.0.1:$API_PORT ..."
+  "${DOCKER[@]}" compose pull || warn "Pull failed; using the local image (or building it)." "Pull fehlgeschlagen; lokales Image wird genutzt (oder gebaut)."
+  "${DOCKER[@]}" compose up -d
+  say "Waiting for the container to become healthy ..." "Warte, bis der Container gesund ist ..."
   ok=0
-  for _ in $(seq 1 45); do
-    if curl -fsS -m 3 "http://127.0.0.1:$API_PORT/api/health" >/dev/null 2>&1; then
+  for _ in $(seq 1 60); do
+    if [ "$("${DOCKER[@]}" inspect -f '{{.State.Health.Status}}' "$CONTAINER" 2>/dev/null)" = healthy ]; then
       ok=1
       break
     fi
     sleep 2
   done
-  [ "$ok" = 1 ] || die "API did not become healthy. Check: docker compose logs" "API wurde nicht gesund. Prüfen: docker compose logs"
-  say "API is healthy." "API ist gesund."
+  [ "$ok" = 1 ] || die "The container did not become healthy. Check: docker compose logs" "Der Container wurde nicht gesund. Prüfen: docker compose logs"
+  say "Container is healthy." "Container ist gesund."
 fi
 
+LOCAL_URL="http://127.0.0.1:$APP_PORT$([ "$BASE_PATH" = / ] && printf '/' || printf '%s/' "$BASE_PATH")"
 if [ "$PROXY" = 3 ]; then
   echo
-  say "Done. UI: http://127.0.0.1:$UI_PORT/   API: http://127.0.0.1:$API_PORT/api/health" \
-    "Fertig. UI: http://127.0.0.1:$UI_PORT/   API: http://127.0.0.1:$API_PORT/api/health"
+  if [ "$TLS_MODE" = off ]; then
+    say "Done. Open http://<this-host>$([ "$PUBLIC_PORT" = 80 ] || printf ':%s' "$PUBLIC_PORT")$([ "$BASE_PATH" = / ] || printf '%s' "$BASE_PATH")/" \
+      "Fertig. Öffnen: http://<dieser-host>$([ "$PUBLIC_PORT" = 80 ] || printf ':%s' "$PUBLIC_PORT")$([ "$BASE_PATH" = / ] || printf '%s' "$BASE_PATH")/"
+  else
+    say "Done. Open $SITE_URL$([ "$BASE_PATH" = / ] || printf '%s' "$BASE_PATH")/ (DNS of $DOMAIN must point here, ports 80/443 open)" \
+      "Fertig. Öffnen: $SITE_URL$([ "$BASE_PATH" = / ] || printf '%s' "$BASE_PATH")/ (DNS von $DOMAIN muss hierher zeigen, Ports 80/443 offen)"
+  fi
+  say "The app has no login of its own: protect it (firewall, VPN) if it is reachable from the internet." \
+    "Die App hat keinen eigenen Login: schützen (Firewall, VPN), wenn sie aus dem Internet erreichbar ist."
   exit 0
 fi
 
@@ -443,36 +487,26 @@ install_caddy() {
       echo "        $AUTH_USER $hash"
       echo "    }"
     fi
-    if [ "$p" = / ]; then
-      echo "    handle /api/* {"
-      echo "        reverse_proxy 127.0.0.1:$API_PORT {"
-      echo "            flush_interval -1"
-      echo "        }"
-      echo "    }"
-      echo "    handle {"
-      echo "        reverse_proxy 127.0.0.1:$UI_PORT"
-      echo "    }"
-    else
+    # The container serves UI and API on one port; flush for the live progress stream.
+    if [ "$p" != / ]; then
       echo "    redir $p $p/ 308"
-      echo "    handle $p/api/* {"
-      echo "        uri strip_prefix $p"
-      echo "        reverse_proxy 127.0.0.1:$API_PORT {"
-      echo "            flush_interval -1"
-      echo "        }"
-      echo "    }"
       echo "    handle $p/* {"
-      echo "        reverse_proxy 127.0.0.1:$UI_PORT"
-      echo "    }"
+    else
+      echo "    handle {"
     fi
+    echo "        reverse_proxy 127.0.0.1:$APP_PORT {"
+    echo "            flush_interval -1"
+    echo "        }"
+    echo "    }"
   } >"$body"
 
   local block="$TMP/caddy-block"
   {
-    echo "# BEGIN MANAGED booltools-seo-crawler"
+    echo "# BEGIN MANAGED google-console-seo-geo"
     echo "$addr {"
     cat "$body"
     echo "}"
-    echo "# END MANAGED booltools-seo-crawler"
+    echo "# END MANAGED google-console-seo-geo"
   } >"$block"
 
   local cf=${SEO_CADDYFILE:-/etc/caddy/Caddyfile}
@@ -489,7 +523,7 @@ install_caddy() {
 
   ask cf "Caddyfile path" "Pfad zum Caddyfile" "${SEO_CADDYFILE:-$cf}"
   if [ "$DRY_RUN" = 1 ]; then
-    put_file "$block" "$cf.booltools-block"
+    put_file "$block" "$cf.seo-geo-block"
     echo "  (would add/replace the managed block in $cf, validate and reload caddy)"
     return 0
   fi
@@ -499,9 +533,9 @@ install_caddy() {
   local new="$TMP/Caddyfile.new"
   if $SUDO test -e "$cf"; then
     $SUDO cat "$cf" | awk '
-      /# BEGIN MANAGED booltools-seo-crawler/ {skip=1}
+      /# BEGIN MANAGED google-console-seo-geo/ {skip=1}
       !skip {print}
-      /# END MANAGED booltools-seo-crawler/ {skip=0}' >"$new"
+      /# END MANAGED google-console-seo-geo/ {skip=0}' >"$new"
     printf '\n' >>"$new"
   else
     : >"$new"
@@ -547,25 +581,21 @@ apache_access_block() { # prints the Require/Auth lines for a Location
 
 apache_proxy_rules() { # prints ProxyPass lines for $BASE_PATH
   local p=$BASE_PATH
+  echo "  # The container serves UI and API on one port (TRUST_PROXY=true);"
+  echo "  # flushpackets for the live progress stream (SSE)."
   if [ "$p" = / ]; then
-    echo "  ProxyPass        /api/ http://127.0.0.1:$API_PORT/api/ flushpackets=on"
-    echo "  ProxyPassReverse /api/ http://127.0.0.1:$API_PORT/api/"
-    echo "  ProxyPass        /     http://127.0.0.1:$UI_PORT/"
-    echo "  ProxyPassReverse /     http://127.0.0.1:$UI_PORT/"
+    echo "  ProxyPass        / http://127.0.0.1:$APP_PORT/ flushpackets=on"
+    echo "  ProxyPassReverse / http://127.0.0.1:$APP_PORT/"
   else
     echo "  RedirectMatch 308 \"^$p\$\" \"$p/\""
-    echo "  # API first (longer prefix): $p/api/* -> backend /api/*"
-    echo "  ProxyPass        $p/api/ http://127.0.0.1:$API_PORT/api/ flushpackets=on"
-    echo "  ProxyPassReverse $p/api/ http://127.0.0.1:$API_PORT/api/"
-    echo "  # UI keeps the $p prefix (the image is built with BASE_PATH=$p)"
-    echo "  ProxyPass        $p/ http://127.0.0.1:$UI_PORT$p/"
-    echo "  ProxyPassReverse $p/ http://127.0.0.1:$UI_PORT$p/"
+    echo "  ProxyPass        $p/ http://127.0.0.1:$APP_PORT$p/ flushpackets=on"
+    echo "  ProxyPassReverse $p/ http://127.0.0.1:$APP_PORT$p/"
   fi
 }
 
 setup_htpasswd() {
   [ "$USE_AUTH" = 1 ] || return 0
-  ask HTPASSWD_FILE "htpasswd file" "htpasswd-Datei" "${SEO_HTPASSWD_FILE:-/etc/apache2/.htpasswd-booltools-seo}"
+  ask HTPASSWD_FILE "htpasswd file" "htpasswd-Datei" "${SEO_HTPASSWD_FILE:-/etc/apache2/.htpasswd-seo-geo}"
   if [ "$DRY_RUN" = 1 ]; then
     echo "[dry-run] htpasswd [-c] $HTPASSWD_FILE $AUTH_USER   (prompts for the password, skipped if the user exists)"
     return 0
@@ -675,12 +705,12 @@ apache_subpath() {
   ask_required vhost "Path of the existing SSL vhost file" "Pfad der bestehenden SSL-VHost-Datei" \
     "${SEO_APACHE_VHOST:-/etc/apache2/sites-available/$DOMAIN-le-ssl.conf}"
   ask_required conf "Path for the generated config snippet" "Pfad für das erzeugte Config-Snippet" \
-    "${SEO_APACHE_CONF:-/etc/apache2/conf-available/booltools-seo-crawler.conf}"
-  define=${SEO_APACHE_DEFINE:-BOOLTOOLS_SEO_CRAWLER}
+    "${SEO_APACHE_CONF:-/etc/apache2/conf-available/google-console-seo-geo.conf}"
+  define=${SEO_APACHE_DEFINE:-GOOGLE_CONSOLE_SEO_GEO}
 
   local snippet="$TMP/apache-snippet.conf"
   {
-    echo "# booltools-seo-crawler under $BASE_PATH (generated by install.sh)."
+    echo "# google-console-seo-geo under $BASE_PATH (generated by install.sh)."
     echo "# Included from the SSL vhost of $DOMAIN between 'Define $define' and 'UnDefine $define'."
     echo "# Do NOT enable it with a2enconf: the IfDefine guard makes it a no-op outside that vhost."
     echo "<IfDefine $define>"
@@ -697,7 +727,7 @@ apache_subpath() {
   } >"$snippet"
 
   local include
-  include="$(printf '  # booltools-seo-crawler under %s\n  Define %s\n  IncludeOptional %s\n  UnDefine %s' "$BASE_PATH" "$define" "$conf" "$define")"
+  include="$(printf '  # google-console-seo-geo under %s\n  Define %s\n  IncludeOptional %s\n  UnDefine %s' "$BASE_PATH" "$define" "$conf" "$define")"
 
   if [ "$DRY_RUN" = 0 ] && $SUDO test -e "$conf"; then
     local conf_bk
@@ -747,7 +777,8 @@ apache_subpath() {
 apache_dedicated_vhost() {
   local name="$DOMAIN" avail=/etc/apache2/sites-available
   local cert="/etc/letsencrypt/live/$DOMAIN/fullchain.pem" key="/etc/letsencrypt/live/$DOMAIN/privkey.pem"
-  local conf="$avail/booltools-seo-$name.conf" use_certbot=0
+  local site="seo-geo-$name"
+  local conf="$avail/$site.conf" use_certbot=0
 
   if command -v certbot >/dev/null 2>&1 || [ "$DRY_RUN" = 1 ]; then
     yesno "Get the certificate for $DOMAIN with certbot (needs DNS for $DOMAIN -> this server, port 80 open)?" \
@@ -799,12 +830,12 @@ apache_dedicated_vhost() {
     fi
   }
 
-  ROLLBACK_CMDS+=("$SUDO a2dissite booltools-seo-$name >/dev/null 2>&1" "$SUDO rm -f '$conf'")
+  ROLLBACK_CMDS+=("$SUDO a2dissite $site >/dev/null 2>&1" "$SUDO rm -f '$conf'")
 
   if [ "$use_certbot" = 1 ]; then
     gen_conf 0 >"$TMP/vhost-http.conf"
     put_file "$TMP/vhost-http.conf" "$conf"
-    run_root a2ensite "booltools-seo-$name"
+    run_root a2ensite "$site"
     apache_reload_or_rollback
     if [ "$DRY_RUN" = 1 ]; then
       echo "[dry-run] certbot certonly --apache -d $DOMAIN"
@@ -815,7 +846,7 @@ apache_dedicated_vhost() {
 
   gen_conf 1 >"$TMP/vhost-full.conf"
   put_file "$TMP/vhost-full.conf" "$conf"
-  run_root a2ensite "booltools-seo-$name"
+  run_root a2ensite "$site"
   apache_reload_or_rollback
 }
 
@@ -829,8 +860,7 @@ echo
 say "== Done" "== Fertig"
 echo "  URL:  $SITE_URL$([ "$BASE_PATH" = / ] || printf '%s' "$BASE_PATH")/"
 echo "  $(t 'Local check:' 'Lokale Prüfung:')"
-echo "    curl -sS http://127.0.0.1:$API_PORT/api/health"
-echo "    curl -I  http://127.0.0.1:$UI_PORT$([ "$BASE_PATH" = / ] && printf '/' || printf '%s/' "$BASE_PATH")"
+echo "    curl -I $LOCAL_URL"
 say "  Then open the URL above and run a real crawl (progress bar, report, export)." \
   "  Danach die URL öffnen und einen echten Crawl starten (Fortschritt, Report, Export)."
 if [ "$PROXY" = 2 ]; then

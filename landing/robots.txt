@@ -1,4 +1,4 @@
-# Booltools SEO Crawler - robots.txt
+# Google Console SEO & GEO - robots.txt
 # https://henosch.github.io/google-console-seo-geo/
 
 User-agent: *

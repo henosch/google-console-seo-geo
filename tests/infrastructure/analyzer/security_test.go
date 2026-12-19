@@ -4,9 +4,9 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/booltools/booltools-seo-crawler/internal/domain/valueobject"
-	"github.com/booltools/booltools-seo-crawler/internal/infrastructure/analyzer/rules/security"
-	"github.com/booltools/booltools-seo-crawler/internal/infrastructure/crawler"
+	"github.com/henosch/google-console-seo-geo/internal/domain/valueobject"
+	"github.com/henosch/google-console-seo-geo/internal/infrastructure/analyzer/rules/security"
+	"github.com/henosch/google-console-seo-geo/internal/infrastructure/crawler"
 )
 
 func TestHTTPSChecker_PassHTTPS(t *testing.T) {
@@ -111,10 +111,10 @@ func TestSecurityHeaderChecker_AllPresent(t *testing.T) {
 	page := makePageData(`<html><head></head><body></body></html>`)
 	page.Headers = http.Header{
 		"X-Content-Type-Options":  []string{"nosniff"},
-		"X-Frame-Options":        []string{"DENY"},
+		"X-Frame-Options":         []string{"DENY"},
 		"Content-Security-Policy": []string{"default-src 'self'"},
-		"Referrer-Policy":        []string{"strict-origin-when-cross-origin"},
-		"Permissions-Policy":     []string{"camera=(), microphone=()"},
+		"Referrer-Policy":         []string{"strict-origin-when-cross-origin"},
+		"Permissions-Policy":      []string{"camera=(), microphone=()"},
 	}
 	checker := &security.SecurityHeaderChecker{}
 	rules := checker.Check(page)

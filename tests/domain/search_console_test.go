@@ -3,8 +3,8 @@ package domain_test
 import (
 	"testing"
 
-	"github.com/booltools/booltools-seo-crawler/internal/domain/valueobject"
-	"github.com/booltools/booltools-seo-crawler/internal/infrastructure/analyzer"
+	"github.com/henosch/google-console-seo-geo/internal/domain/valueobject"
+	"github.com/henosch/google-console-seo-geo/internal/infrastructure/analyzer"
 )
 
 // Every Search Console mapping names a real rule, and those rules are Google rules.

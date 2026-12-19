@@ -4,11 +4,11 @@ import (
 	"net/url"
 	"testing"
 
-	"github.com/booltools/booltools-seo-crawler/internal/domain/valueobject"
-	"github.com/booltools/booltools-seo-crawler/internal/infrastructure/analyzer"
-	"github.com/booltools/booltools-seo-crawler/internal/infrastructure/analyzer/rules/geo"
-	"github.com/booltools/booltools-seo-crawler/internal/infrastructure/analyzer/rules/on_page"
-	"github.com/booltools/booltools-seo-crawler/internal/infrastructure/crawler"
+	"github.com/henosch/google-console-seo-geo/internal/domain/valueobject"
+	"github.com/henosch/google-console-seo-geo/internal/infrastructure/analyzer"
+	"github.com/henosch/google-console-seo-geo/internal/infrastructure/analyzer/rules/geo"
+	"github.com/henosch/google-console-seo-geo/internal/infrastructure/analyzer/rules/on_page"
+	"github.com/henosch/google-console-seo-geo/internal/infrastructure/crawler"
 )
 
 func articlePage(authorJSON string) crawler.PageData {

@@ -3,17 +3,17 @@ package queue
 import (
 	"context"
 	"fmt"
-	"github.com/booltools/booltools-seo-crawler/internal/infrastructure/pagespeed"
+	"github.com/henosch/google-console-seo-geo/internal/infrastructure/pagespeed"
 	"log"
 	"strings"
 	"sync"
 	"time"
 
-	"github.com/booltools/booltools-seo-crawler/internal/domain/entity"
-	"github.com/booltools/booltools-seo-crawler/internal/domain/repository"
-	"github.com/booltools/booltools-seo-crawler/internal/domain/valueobject"
-	"github.com/booltools/booltools-seo-crawler/internal/infrastructure/analyzer"
-	"github.com/booltools/booltools-seo-crawler/internal/infrastructure/crawler"
+	"github.com/henosch/google-console-seo-geo/internal/domain/entity"
+	"github.com/henosch/google-console-seo-geo/internal/domain/repository"
+	"github.com/henosch/google-console-seo-geo/internal/domain/valueobject"
+	"github.com/henosch/google-console-seo-geo/internal/infrastructure/analyzer"
+	"github.com/henosch/google-console-seo-geo/internal/infrastructure/crawler"
 )
 
 func shouldAnalyzePage(page crawler.PageData, job *entity.CrawlJob) bool {

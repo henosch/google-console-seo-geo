@@ -68,7 +68,6 @@ function escapeHtml(text) {
 }
 
 const OG_IMAGE_URL = 'https://raw.githubusercontent.com/henosch/google-console-seo-geo/master/web/public/screenshots/home.png';
-const TWITTER_SITE = '@booltools';
 const COPYRIGHT_YEAR = new Date().getFullYear();
 const LAST_UPDATED_ISO = new Date().toISOString().split('T')[0];
 
@@ -87,8 +86,8 @@ function getDescription(key, ruleLabel) {
   }
   const label = ruleLabel || key;
   return {
-    short: `${label}. This audit rule is part of the Booltools SEO Crawler rule set for optimizing search engine visibility.`,
-    full: `This rule verifies that your page follows the "${label}" best practice for search engine optimization and generative engine optimization (GEO). It is checked automatically by the Booltools SEO Crawler.`,
+    short: `${label}. This audit rule is part of the Google Console SEO & GEO rule set for optimizing search engine visibility.`,
+    full: `This rule verifies that your page follows the "${label}" best practice for search engine optimization and generative engine optimization (GEO). It is checked automatically by the Google Console SEO & GEO.`,
     why: `Following the "${label}" best practice improves your page's visibility in search engines and AI-powered search systems. Failing this check can negatively impact your SEO score.`,
     fix: 'Check each affected URL in the audit report and apply the recommendation provided. See the examples below for guidance.',
     bad: '<!-- See the audit report for specific examples -->',
@@ -194,7 +193,7 @@ function buildMobileScript() {
 
 function buildFooter() {
   return `  <footer class="docs-footer" role="contentinfo">
-    <p>&copy; ${COPYRIGHT_YEAR} Booltools. All rights reserved. Open-source under MIT License.</p>
+    <p>&copy; ${COPYRIGHT_YEAR} henosch@github. Open-source under MIT License.</p>
   </footer>`;
 }
 
@@ -221,7 +220,7 @@ function buildCopyScript() {
 function buildPageHead(title, description, canonicalPath, cssPath, jsonLd) {
   const baseUrl = 'https://henosch.github.io/google-console-seo-geo';
   const fullUrl = `${baseUrl}/${canonicalPath}`;
-  const fullTitle = `${escapeHtml(title)} — Booltools`;
+  const fullTitle = `${escapeHtml(title)} — Google Console SEO & GEO`;
   const escapedDescription = escapeHtml(description);
   const jsonLdTag = jsonLd ? `\n  <script type="application/ld+json">${JSON.stringify(jsonLd)}</script>` : '';
   return `<!DOCTYPE html>
@@ -232,16 +231,15 @@ function buildPageHead(title, description, canonicalPath, cssPath, jsonLd) {
   <title>${fullTitle}</title>
   <meta name="description" content="${escapedDescription}" />
   <link rel="canonical" href="${fullUrl}" />
-  <meta name="author" content="Booltools" />
+  <meta name="author" content="henosch@github" />
   <meta property="og:title" content="${fullTitle}" />
   <meta property="og:description" content="${escapedDescription}" />
   <meta property="og:type" content="article" />
   <meta property="og:url" content="${fullUrl}" />
   <meta property="og:locale" content="en_US" />
-  <meta property="og:site_name" content="Booltools SEO Crawler" />
+  <meta property="og:site_name" content="Google Console SEO & GEO" />
   <meta property="og:image" content="${OG_IMAGE_URL}" />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:site" content="${TWITTER_SITE}" />
   <meta name="twitter:title" content="${fullTitle}" />
   <meta name="twitter:description" content="${escapedDescription}" />
   <meta name="twitter:image" content="${OG_IMAGE_URL}" />
@@ -255,7 +253,7 @@ function buildPageHead(title, description, canonicalPath, cssPath, jsonLd) {
 function buildHeader(backPath) {
   return `<body>
   <header class="docs-header">
-    <a href="${backPath}" class="logo"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg> <span>Booltools SEO Crawler</span></a>
+    <a href="${backPath}" class="logo"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg> <span>Google Console SEO & GEO</span></a>
     <a href="https://github.com/henosch/google-console-seo-geo" class="back-link" target="_blank" rel="noopener noreferrer">GitHub</a>
   </header>`;
 }
@@ -265,7 +263,7 @@ function generateCategoryPage(categoryKey) {
   const grouped = groupRulesByCategory();
   const rules = grouped[categoryKey] || [];
   const title = `${catInfo.label} Rules`;
-  const description = `Browse all ${rules.length} ${catInfo.label} audit rules in the Booltools SEO Crawler. Each rule includes severity, description, examples, and an AI-agent fix snippet.`;
+  const description = `Browse all ${rules.length} ${catInfo.label} audit rules in the Google Console SEO & GEO. Each rule includes severity, description, examples, and an AI-agent fix snippet.`;
   const sidebar = buildSidebar(catInfo.slug, null, '..');
 
   const baseUrl = 'https://henosch.github.io/google-console-seo-geo';
@@ -276,7 +274,7 @@ function generateCategoryPage(categoryKey) {
     name: title,
     description: description,
     url: `${baseUrl}/${canonicalPath}`,
-    isPartOf: { '@type': 'WebSite', name: 'Booltools SEO Crawler', url: baseUrl },
+    isPartOf: { '@type': 'WebSite', name: 'Google Console SEO & GEO', url: baseUrl },
     breadcrumb: {
       '@type': 'BreadcrumbList',
       itemListElement: [
@@ -353,10 +351,10 @@ function generateRulePage(rule, categoryKey) {
     headline: rule.label,
     description: desc.short,
     url: `${baseUrl}/${canonicalPath}`,
-    author: { '@type': 'Organization', name: 'Booltools' },
-    publisher: { '@type': 'Organization', name: 'Booltools' },
+    author: { '@type': 'Person', name: 'henosch', url: 'https://github.com/henosch' },
+    publisher: { '@type': 'Person', name: 'henosch', url: 'https://github.com/henosch' },
     dateModified: LAST_UPDATED_ISO,
-    isPartOf: { '@type': 'WebSite', name: 'Booltools SEO Crawler', url: baseUrl },
+    isPartOf: { '@type': 'WebSite', name: 'Google Console SEO & GEO', url: baseUrl },
     breadcrumb: {
       '@type': 'BreadcrumbList',
       itemListElement: [

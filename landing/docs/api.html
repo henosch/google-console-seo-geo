@@ -3,20 +3,20 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>API Reference — Booltools SEO Crawler</title>
+    <title>API Reference — Google Console SEO & GEO</title>
     <meta
       name="description"
-      content="REST API endpoints for the Booltools SEO Crawler. Start crawls, stream progress via SSE, get reports, and export as CSV or Markdown."
+      content="REST API endpoints for the Google Console SEO & GEO. Start crawls, stream progress via SSE, get reports, and export as CSV or Markdown."
     />
     <link
       rel="canonical"
       href="https://henosch.github.io/google-console-seo-geo/docs/api.html"
     />
-    <meta name="author" content="Booltools" />
-    <meta property="og:title" content="API Reference — Booltools SEO Crawler" />
+    <meta name="author" content="henosch@github" />
+    <meta property="og:title" content="API Reference — Google Console SEO & GEO" />
     <meta
       property="og:description"
-      content="REST API endpoints for the Booltools SEO Crawler. Start crawls, stream progress via SSE, get reports, and export as CSV or Markdown."
+      content="REST API endpoints for the Google Console SEO & GEO. Start crawls, stream progress via SSE, get reports, and export as CSV or Markdown."
     />
     <meta property="og:type" content="article" />
     <meta
@@ -24,20 +24,19 @@
       content="https://henosch.github.io/google-console-seo-geo/docs/api.html"
     />
     <meta property="og:locale" content="en_US" />
-    <meta property="og:site_name" content="Booltools SEO Crawler" />
+    <meta property="og:site_name" content="Google Console SEO & GEO" />
     <meta
       property="og:image"
       content="https://raw.githubusercontent.com/henosch/google-console-seo-geo/master/web/public/screenshots/home.png"
     />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:site" content="@booltools" />
     <meta
       name="twitter:title"
-      content="API Reference — Booltools SEO Crawler"
+      content="API Reference — Google Console SEO & GEO"
     />
     <meta
       name="twitter:description"
-      content="REST API endpoints for the Booltools SEO Crawler."
+      content="REST API endpoints for the Google Console SEO & GEO."
     />
     <meta
       name="twitter:image"
@@ -54,19 +53,19 @@
       {
         "@context": "https://schema.org",
         "@type": "WebPage",
-        "name": "API Reference — Booltools SEO Crawler",
+        "name": "API Reference — Google Console SEO & GEO",
         "url": "https://henosch.github.io/google-console-seo-geo/docs/api.html",
-        "description": "REST API endpoints for the Booltools SEO Crawler.",
+        "description": "REST API endpoints for the Google Console SEO & GEO.",
         "dateModified": "2026-06-22",
         "isPartOf": {
           "@type": "WebSite",
-          "name": "Booltools SEO Crawler",
+          "name": "Google Console SEO & GEO",
           "url": "https://henosch.github.io/google-console-seo-geo/"
         },
         "author": {
-          "@type": "Organization",
-          "name": "Booltools",
-          "url": "https://github.com/booltools"
+          "@type": "Person",
+          "name": "henosch",
+          "url": "https://github.com/henosch"
         }
       }
     </script>
@@ -114,7 +113,7 @@
           <circle cx="11" cy="11" r="8" />
           <line x1="21" y1="21" x2="16.65" y2="16.65" />
         </svg>
-        <span>Booltools SEO Crawler</span></a
+        <span>Google Console SEO & GEO</span></a
       >
       <a
         href="https://github.com/henosch/google-console-seo-geo"
@@ -168,7 +167,7 @@
         <h1>API Reference</h1>
         <p>
           The backend exposes a REST API at
-          <code>http://localhost:8080</code> (default). All endpoints return
+          <code>http://localhost:9911</code> (default). All endpoints return
           JSON.
         </p>
 
@@ -179,7 +178,7 @@
           Returns all available audit rules grouped by category, and all rule
           presets.
         </p>
-        <pre><code>curl http://localhost:8080/api/rules | jq</code></pre>
+        <pre><code>curl http://localhost:9911/api/rules | jq</code></pre>
         <p><strong>Response:</strong></p>
         <pre><code>{
   "categories": [
@@ -203,7 +202,7 @@
 
         <h3>POST /api/crawl</h3>
         <p>Start a new crawl job for a domain.</p>
-        <pre><code>curl -X POST http://localhost:8080/api/crawl \
+        <pre><code>curl -X POST http://localhost:9911/api/crawl \
   -H "Content-Type: application/json" \
   -d '{
     "domain": "example.com",
@@ -248,18 +247,18 @@
 
         <h3>GET /api/crawl/:id/progress</h3>
         <p>Server-Sent Events stream for real-time crawl progress.</p>
-        <pre><code>curl -N http://localhost:8080/api/crawl/&lt;job-id&gt;/progress</code></pre>
+        <pre><code>curl -N http://localhost:9911/api/crawl/&lt;job-id&gt;/progress</code></pre>
         <p>
           Events include page completion, page count, and final result data.
         </p>
 
         <h3>GET /api/report/:id</h3>
         <p>Get the full audit report for a completed crawl job.</p>
-        <pre><code>curl http://localhost:8080/api/report/&lt;job-id&gt; | jq</code></pre>
+        <pre><code>curl http://localhost:9911/api/report/&lt;job-id&gt; | jq</code></pre>
 
         <h3>GET /api/report/:id/export/csv</h3>
         <p>Download the report as a CSV file.</p>
-        <pre><code>curl -o report.csv http://localhost:8080/api/report/&lt;job-id&gt;/export/csv</code></pre>
+        <pre><code>curl -o report.csv http://localhost:9911/api/report/&lt;job-id&gt;/export/csv</code></pre>
         <p>
           <strong>Query params:</strong>
           <code>?exclude=rule_key1,rule_key2</code> to omit specific rules.
@@ -269,7 +268,7 @@
         <p>
           Download the report as a Markdown file (AI-agent-friendly format).
         </p>
-        <pre><code>curl -o report.md http://localhost:8080/api/report/&lt;job-id&gt;/export/md</code></pre>
+        <pre><code>curl -o report.md http://localhost:9911/api/report/&lt;job-id&gt;/export/md</code></pre>
         <p>
           <strong>Query params:</strong>
           <code>?exclude=rule_key1,rule_key2</code> to omit specific rules.
@@ -277,7 +276,7 @@
 
         <h3>GET /api/health</h3>
         <p>Health check endpoint.</p>
-        <pre><code>curl http://localhost:8080/api/health</code></pre>
+        <pre><code>curl http://localhost:9911/api/health</code></pre>
         <p><strong>Response:</strong> <code>{"status":"ok"}</code></p>
 
         <h2>Authentication</h2>
@@ -309,15 +308,15 @@
 
         <h2>Example: cURL</h2>
         <pre><code># Start a crawl
-curl -X POST http://localhost:8080/api/crawl \
+curl -X POST http://localhost:9911/api/crawl \
   -H "Content-Type: application/json" \
   -d '{"domain": "example.com"}'
 
 # Get the report
-curl http://localhost:8080/api/report/YOUR_JOB_ID
+curl http://localhost:9911/api/report/YOUR_JOB_ID
 
 # Export as markdown
-curl http://localhost:8080/api/report/YOUR_JOB_ID/export/md -o report.md</code></pre>
+curl http://localhost:9911/api/report/YOUR_JOB_ID/export/md -o report.md</code></pre>
       </article>
     </div>
     <footer
@@ -333,11 +332,11 @@ curl http://localhost:8080/api/report/YOUR_JOB_ID/export/md -o report.md</code><
       <p>
         Copyright &copy; 2026
         <a
-          href="https://github.com/booltools"
+          href="https://github.com/henosch"
           target="_blank"
           rel="noopener noreferrer"
           style="color: #818cf8; text-decoration: none"
-          >Booltools</a
+          >henosch@github</a
         >
         &bull; MIT License
       </p>

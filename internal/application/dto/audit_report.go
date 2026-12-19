@@ -1,14 +1,14 @@
 package dto
 
 type AuditReport struct {
-	Job                 CrawlResponse               `json:"job"`
-	SeoScore            ScoreDetail                  `json:"seoScore"`
-	GeoScore            GeoScoreDetail               `json:"geoScore"`
-	AgentReadinessScore AgentReadinessScoreDetail    `json:"agentReadinessScore"`
-	Pages               []PageReport                 `json:"pages"`
-	IssuesBySeverity    map[string][]IssueItem       `json:"issuesBySeverity"`
-	LinksToChange       []LinkChange                 `json:"linksToChange"`
-	Summary             ReportSummary                `json:"summary"`
+	Job                 CrawlResponse             `json:"job"`
+	SeoScore            ScoreDetail               `json:"seoScore"`
+	GeoScore            GeoScoreDetail            `json:"geoScore"`
+	AgentReadinessScore AgentReadinessScoreDetail `json:"agentReadinessScore"`
+	Pages               []PageReport              `json:"pages"`
+	IssuesBySeverity    map[string][]IssueItem    `json:"issuesBySeverity"`
+	LinksToChange       []LinkChange              `json:"linksToChange"`
+	Summary             ReportSummary             `json:"summary"`
 	// CoreWebVitals is always set: Measured tells whether PageSpeed Insights
 	// ran for this crawl; Metrics includes passing values.
 	CoreWebVitals CoreWebVitals `json:"coreWebVitals"`
@@ -104,12 +104,12 @@ type ChangeItem struct {
 }
 
 type ReportSummary struct {
-	TotalPages       int `json:"totalPages"`
-	TotalIssues      int `json:"totalIssues"`
-	CriticalIssues   int `json:"criticalIssues"`
-	HighIssues       int `json:"highIssues"`
-	MediumIssues     int `json:"mediumIssues"`
-	LowIssues        int `json:"lowIssues"`
-	InfoIssues       int `json:"infoIssues"`
-	PassedChecks     int `json:"passedChecks"`
+	TotalPages     int `json:"totalPages"`
+	TotalIssues    int `json:"totalIssues"`
+	CriticalIssues int `json:"criticalIssues"`
+	HighIssues     int `json:"highIssues"`
+	MediumIssues   int `json:"mediumIssues"`
+	LowIssues      int `json:"lowIssues"`
+	InfoIssues     int `json:"infoIssues"`
+	PassedChecks   int `json:"passedChecks"`
 }

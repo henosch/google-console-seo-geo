@@ -4,9 +4,9 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/booltools/booltools-seo-crawler/internal/domain/valueobject"
-	"github.com/booltools/booltools-seo-crawler/internal/infrastructure/analyzer/rules/agent_readiness"
-	"github.com/booltools/booltools-seo-crawler/internal/infrastructure/crawler"
+	"github.com/henosch/google-console-seo-geo/internal/domain/valueobject"
+	"github.com/henosch/google-console-seo-geo/internal/infrastructure/analyzer/rules/agent_readiness"
+	"github.com/henosch/google-console-seo-geo/internal/infrastructure/crawler"
 )
 
 func makeAgentResult(modifiers ...func(*crawler.CrawlResult)) crawler.CrawlResult {
@@ -417,7 +417,9 @@ func TestAgentReadiness_AllRulesHaveCorrectCategory(t *testing.T) {
 	result.RobotsTxt = "User-agent: *\nAllow: /"
 	result.AgentReadiness.MarkdownNegotiation = crawler.WellKnownResponse{StatusCode: 200, ContentType: "text/html"}
 
-	checkers := []interface{ Check(crawler.CrawlResult) []valueobject.AuditRule }{
+	checkers := []interface {
+		Check(crawler.CrawlResult) []valueobject.AuditRule
+	}{
 		&agent_readiness.DiscoveryChecker{},
 		&agent_readiness.ContentChecker{},
 		&agent_readiness.BotControlChecker{},

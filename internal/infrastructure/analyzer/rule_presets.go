@@ -1,6 +1,6 @@
 package analyzer
 
-import "github.com/booltools/booltools-seo-crawler/internal/domain/valueobject"
+import "github.com/henosch/google-console-seo-geo/internal/domain/valueobject"
 
 type RulePreset struct {
 	Key         string   `json:"key"`
@@ -51,7 +51,7 @@ func AllPresets() []RulePreset {
 				"internal_links_present", "broken_internal_links",
 				"page_size", "ttfb",
 				"robots_nosnippet", "soft_404", "cwv_lcp", "cwv_inp", "cwv_cls",
-			"broken_scripts", "broken_stylesheets", "broken_images",
+				"broken_scripts", "broken_stylesheets", "broken_images",
 			},
 		},
 		{
@@ -111,11 +111,11 @@ func AllPresets() []RulePreset {
 				"external_links_rel",
 				"page_size", "ttfb", "compression",
 				"js_file_count", "css_file_count", "render_blocking",
-			"total_requests", "cache_headers",
-			"broken_scripts", "broken_stylesheets", "broken_images",
-			"url_lowercase", "url_length", "url_special_chars",
-			"duplicate_content_body", "duplicate_titles", "duplicate_descriptions",
-			"geo_entity_org_schema",
+				"total_requests", "cache_headers",
+				"broken_scripts", "broken_stylesheets", "broken_images",
+				"url_lowercase", "url_length", "url_special_chars",
+				"duplicate_content_body", "duplicate_titles", "duplicate_descriptions",
+				"geo_entity_org_schema",
 			},
 		},
 		{
@@ -183,11 +183,11 @@ func AllPresets() []RulePreset {
 				"robots_nosnippet", "js_dependent_content", "soft_404",
 				"cwv_lcp", "cwv_inp", "cwv_cls",
 				"uses_https", "mixed_content", "hsts_header",
-			"broken_internal_links", "broken_external_links",
-			"broken_scripts", "broken_stylesheets", "broken_images",
-			"url_lowercase", "url_hyphens", "url_length",
-			"url_special_chars", "url_double_slash", "url_parameters",
-			"duplicate_content_body", "duplicate_titles", "duplicate_descriptions",
+				"broken_internal_links", "broken_external_links",
+				"broken_scripts", "broken_stylesheets", "broken_images",
+				"url_lowercase", "url_hyphens", "url_length",
+				"url_special_chars", "url_double_slash", "url_parameters",
+				"duplicate_content_body", "duplicate_titles", "duplicate_descriptions",
 			},
 		},
 		{

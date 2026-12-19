@@ -8,25 +8,25 @@ import (
 )
 
 type PageData struct {
-	URL             string
-	FinalURL        string
-	StatusCode      int
-	Headers         http.Header
-	Document        *goquery.Document
-	HTML            string
-	BodyText        string
-	Depth           int
-	ResponseTime    time.Duration
-	ContentLength   int64
-	ContentType     string
-	RedirectChain   []string
-	InternalLinks   []LinkData
-	ExternalLinks   []LinkData
-	Images          []ImageData
-	Scripts         []ResourceData
-	Stylesheets     []ResourceData
-	IsNoindex       bool
-	IsDevMode       bool
+	URL           string
+	FinalURL      string
+	StatusCode    int
+	Headers       http.Header
+	Document      *goquery.Document
+	HTML          string
+	BodyText      string
+	Depth         int
+	ResponseTime  time.Duration
+	ContentLength int64
+	ContentType   string
+	RedirectChain []string
+	InternalLinks []LinkData
+	ExternalLinks []LinkData
+	Images        []ImageData
+	Scripts       []ResourceData
+	Stylesheets   []ResourceData
+	IsNoindex     bool
+	IsDevMode     bool
 }
 
 type LinkData struct {

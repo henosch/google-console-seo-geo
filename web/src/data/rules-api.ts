@@ -1,3 +1,4 @@
+import { apiUrl } from '../lib/runtime';
 import { withBase } from '../lib/base';
 export interface RuleDefinition {
   key: string;
@@ -23,7 +24,7 @@ export interface CategoryNavItem {
   rules: { href: string; label: string; key: string }[];
 }
 
-const apiUrl = import.meta.env.PUBLIC_API_URL || "http://localhost:8080";
+
 
 export async function fetchRuleCategories(): Promise<{
   categories: RuleCategory[];
@@ -40,7 +41,7 @@ export async function fetchRuleCategories(): Promise<{
     return {
       categories: [],
       error:
-        "Could not connect to the API server. Start the backend with `make dev` to see rules.",
+        "Could not connect to the API server. Check that the container is running (`docker compose ps`) to see rules.",
     };
   }
 }

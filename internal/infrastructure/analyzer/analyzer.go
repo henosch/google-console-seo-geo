@@ -1,32 +1,32 @@
 package analyzer
 
 import (
-	"github.com/booltools/booltools-seo-crawler/internal/domain/valueobject"
-	"github.com/booltools/booltools-seo-crawler/internal/infrastructure/analyzer/rules/accessibility"
-	"github.com/booltools/booltools-seo-crawler/internal/infrastructure/analyzer/rules/ads"
-	"github.com/booltools/booltools-seo-crawler/internal/infrastructure/analyzer/rules/analytics"
-	"github.com/booltools/booltools-seo-crawler/internal/infrastructure/analyzer/rules/bing"
-	"github.com/booltools/booltools-seo-crawler/internal/infrastructure/analyzer/rules/agent_readiness"
-	"github.com/booltools/booltools-seo-crawler/internal/infrastructure/analyzer/rules/content"
-	"github.com/booltools/booltools-seo-crawler/internal/infrastructure/analyzer/rules/duplicate_content"
-	"github.com/booltools/booltools-seo-crawler/internal/infrastructure/analyzer/rules/eeat"
-	"github.com/booltools/booltools-seo-crawler/internal/infrastructure/analyzer/rules/geo"
-	"github.com/booltools/booltools-seo-crawler/internal/infrastructure/analyzer/rules/links"
-	"github.com/booltools/booltools-seo-crawler/internal/infrastructure/analyzer/rules/mobile"
-	"github.com/booltools/booltools-seo-crawler/internal/infrastructure/analyzer/rules/on_page"
-	"github.com/booltools/booltools-seo-crawler/internal/infrastructure/analyzer/rules/performance"
-	"github.com/booltools/booltools-seo-crawler/internal/infrastructure/analyzer/rules/security"
-	"github.com/booltools/booltools-seo-crawler/internal/infrastructure/analyzer/rules/social"
-	"github.com/booltools/booltools-seo-crawler/internal/infrastructure/analyzer/rules/structured_data"
-	"github.com/booltools/booltools-seo-crawler/internal/infrastructure/analyzer/rules/technical"
-	"github.com/booltools/booltools-seo-crawler/internal/infrastructure/analyzer/rules/url_structure"
-	"github.com/booltools/booltools-seo-crawler/internal/infrastructure/analyzer/rules/internationalization"
-	"github.com/booltools/booltools-seo-crawler/internal/infrastructure/crawler"
+	"github.com/henosch/google-console-seo-geo/internal/domain/valueobject"
+	"github.com/henosch/google-console-seo-geo/internal/infrastructure/analyzer/rules/accessibility"
+	"github.com/henosch/google-console-seo-geo/internal/infrastructure/analyzer/rules/ads"
+	"github.com/henosch/google-console-seo-geo/internal/infrastructure/analyzer/rules/agent_readiness"
+	"github.com/henosch/google-console-seo-geo/internal/infrastructure/analyzer/rules/analytics"
+	"github.com/henosch/google-console-seo-geo/internal/infrastructure/analyzer/rules/bing"
+	"github.com/henosch/google-console-seo-geo/internal/infrastructure/analyzer/rules/content"
+	"github.com/henosch/google-console-seo-geo/internal/infrastructure/analyzer/rules/duplicate_content"
+	"github.com/henosch/google-console-seo-geo/internal/infrastructure/analyzer/rules/eeat"
+	"github.com/henosch/google-console-seo-geo/internal/infrastructure/analyzer/rules/geo"
+	"github.com/henosch/google-console-seo-geo/internal/infrastructure/analyzer/rules/internationalization"
+	"github.com/henosch/google-console-seo-geo/internal/infrastructure/analyzer/rules/links"
+	"github.com/henosch/google-console-seo-geo/internal/infrastructure/analyzer/rules/mobile"
+	"github.com/henosch/google-console-seo-geo/internal/infrastructure/analyzer/rules/on_page"
+	"github.com/henosch/google-console-seo-geo/internal/infrastructure/analyzer/rules/performance"
+	"github.com/henosch/google-console-seo-geo/internal/infrastructure/analyzer/rules/security"
+	"github.com/henosch/google-console-seo-geo/internal/infrastructure/analyzer/rules/social"
+	"github.com/henosch/google-console-seo-geo/internal/infrastructure/analyzer/rules/structured_data"
+	"github.com/henosch/google-console-seo-geo/internal/infrastructure/analyzer/rules/technical"
+	"github.com/henosch/google-console-seo-geo/internal/infrastructure/analyzer/rules/url_structure"
+	"github.com/henosch/google-console-seo-geo/internal/infrastructure/crawler"
 )
 
 type SiteAnalyzer struct {
-	registry        *Registry
-	ExcludeNoindex  bool
+	registry       *Registry
+	ExcludeNoindex bool
 }
 
 var noindexAllowedCategories = map[valueobject.Category]bool{

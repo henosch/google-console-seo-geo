@@ -3,7 +3,7 @@ package repository
 import (
 	"context"
 
-	"github.com/booltools/booltools-seo-crawler/internal/domain/entity"
+	"github.com/henosch/google-console-seo-geo/internal/domain/entity"
 )
 
 type CrawlJobRepository interface {

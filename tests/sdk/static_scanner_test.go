@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/booltools/booltools-seo-crawler/internal/infrastructure/analyzer"
-	"github.com/booltools/booltools-seo-crawler/internal/sdk"
+	"github.com/henosch/google-console-seo-geo/internal/infrastructure/analyzer"
+	"github.com/henosch/google-console-seo-geo/internal/sdk"
 )
 
 func TestStaticScanner_ValidDirectory(t *testing.T) {

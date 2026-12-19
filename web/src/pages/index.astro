@@ -3,11 +3,12 @@ import Layout from '../layouts/Layout.astro';
 import DomainInput from '../components/DomainInput.astro';
 ---
 
-<Layout title="Free SEO & GEO Crawler — Audit Any Domain" description="Free open-source SEO and GEO audit tool. 180+ checks based on Google Search Central, Core Web Vitals and Bing, plus AI search readiness, structured data, ads and analytics.">
+<Layout wide title="Google, Search Console, SEO & GEO Audit — Free & Self-hosted" description="Free open-source website audit: 187 checks for Google Search Central, Search Console issues, Core Web Vitals, Bing & Copilot, SEO, GEO / AI search readiness, ads and analytics.">
   <DomainInput />
 
+
   <section class="features-section">
-    <h2>What does the SEO & GEO Crawler check?</h2>
+    <h2>What gets checked?</h2>
     <div class="features-grid">
       <div class="feature-card">
         <h3>Google Search Central<span class="card-basis card-basis-google">Google</span></h3>
@@ -49,7 +50,128 @@ import DomainInput from '../components/DomainInput.astro';
   </section>
 </Layout>
 
+<script>
+  import { withBase } from '../lib/base';
+
+  interface RecentAudit { id: string; domain: string; startedAt: string; score?: number; grade?: string; status?: string }
+
+  const section = document.getElementById('recent-audits') as HTMLElement;
+  const list = document.getElementById('recent-list') as HTMLUListElement;
+
+  function load(): RecentAudit[] {
+    try { return JSON.parse(localStorage.getItem('recentAudits') || '[]'); } catch { return []; }
+  }
+  function save(entries: RecentAudit[]): void {
+    try { localStorage.setItem('recentAudits', JSON.stringify(entries)); } catch { /* ignore */ }
+  }
+  function ago(iso: string): string {
+    const minutes = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
+    if (!Number.isFinite(minutes) || minutes < 1) return 'just now';
+    if (minutes < 60) return `${minutes} min ago`;
+    const hours = Math.round(minutes / 60);
+    if (hours < 24) return `${hours} h ago`;
+    return new Date(iso).toLocaleDateString();
+  }
+  function render(): void {
+    const entries = load();
+    section.hidden = entries.length === 0;
+    list.replaceChildren(...entries.map((entry) => {
+      const item = document.createElement('li');
+      item.className = 'recent-item';
+      const link = document.createElement('a');
+      link.href = withBase(`/report/${entry.id}`);
+      link.className = 'recent-link';
+      const grade = document.createElement('span');
+      grade.className = `recent-grade grade-${(entry.grade || '').toLowerCase() || 'none'}`;
+      grade.textContent = entry.grade || '…';
+      grade.title = entry.score !== undefined ? `SEO score ${Math.round(entry.score)}` : (entry.status || 'running or not opened yet');
+      const domain = document.createElement('span');
+      domain.className = 'recent-domain';
+      domain.textContent = entry.domain;
+      const meta = document.createElement('span');
+      meta.className = 'recent-meta';
+      meta.textContent = `${entry.score !== undefined ? `${Math.round(entry.score)} · ` : ''}${ago(entry.startedAt)}`;
+      link.append(grade, domain, meta);
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.className = 'recent-remove';
+      remove.setAttribute('aria-label', `Remove ${entry.domain} from the list`);
+      remove.textContent = '×';
+      remove.addEventListener('click', () => { save(load().filter((other) => other.id !== entry.id)); render(); });
+      item.append(link, remove);
+      return item;
+    }));
+  }
+  document.getElementById('recent-clear')?.addEventListener('click', () => { save([]); render(); });
+  render();
+</script>
+
 <style>
+  :global(.recent) {
+    margin-bottom: 2.5rem !important;
+    max-width: 620px;
+    margin: 2rem auto 0;
+  }
+
+  :global(.recent-head) { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 0.5rem; }
+  :global(.recent-head h2) { font-size: 0.85rem; font-weight: 600; color: var(--text-secondary); }
+  :global(.recent-clear) { font: inherit; font-size: 0.72rem; background: none; border: none; color: var(--text-muted); cursor: pointer; }
+  :global(.recent-clear:hover) { color: var(--text); }
+  :global(.recent-list) { list-style: none; display: flex; flex-direction: column; gap: 0.35rem; }
+  :global(.recent-note) { font-size: 0.68rem; color: var(--text-muted); margin-top: 0.4rem; text-align: right; }
+
+  :global(.recent-item) {
+    display: flex;
+    align-items: center;
+    background: var(--surface);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow);
+    transition: border-color 0.15s;
+  }
+  :global(.recent-item:hover) { border-color: var(--accent); }
+  :global(.recent-link) {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.55rem 0.75rem;
+    color: var(--text);
+    min-width: 0;
+  }
+  :global(.recent-link:hover) { text-decoration: none; }
+  :global(.recent-grade) {
+    width: 1.8rem;
+    height: 1.8rem;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 0.8rem;
+    border: 2px solid var(--border);
+    color: var(--text-muted);
+    flex-shrink: 0;
+  }
+  :global(.grade-a) { border-color: #22c55e; color: #22c55e; }
+  :global(.grade-b) { border-color: #84cc16; color: #84cc16; }
+  :global(.grade-c) { border-color: #eab308; color: #eab308; }
+  :global(.grade-d) { border-color: #f97316; color: #f97316; }
+  :global(.grade-f) { border-color: #ef4444; color: #ef4444; }
+  :global(.recent-domain) { font-family: var(--mono); font-size: 0.82rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  :global(.recent-meta) { margin-left: auto; font-size: 0.72rem; color: var(--text-muted); white-space: nowrap; }
+  :global(.recent-remove) {
+    font: inherit;
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    padding: 0 0.8rem;
+    font-size: 1.1rem;
+    cursor: pointer;
+    align-self: stretch;
+  }
+  :global(.recent-remove:hover) { color: var(--red); }
+
   .features-section {
     margin-top: 3rem;
     padding-top: 2rem;
@@ -57,16 +179,16 @@ import DomainInput from '../components/DomainInput.astro';
   }
 
   .features-section h2 {
-    font-size: 1.3rem;
+    font-size: 1.6rem;
     font-weight: 600;
-    margin-bottom: 1.25rem;
+    margin-bottom: 1.5rem;
     text-align: center;
     letter-spacing: -0.02em;
   }
 
   .features-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
     gap: 1rem;
   }
 
@@ -74,11 +196,11 @@ import DomainInput from '../components/DomainInput.astro';
     background: var(--surface);
     border: 1px solid var(--border-subtle);
     border-radius: var(--radius-lg);
-    padding: 1.25rem;
+    padding: 1.5rem;
   }
 
   .feature-card h3 {
-    font-size: 0.9rem;
+    font-size: 1.05rem;
     font-weight: 600;
     margin-bottom: 0.4rem;
     color: var(--text);
@@ -98,7 +220,7 @@ import DomainInput from '../components/DomainInput.astro';
   .card-basis-ai { color: var(--accent-hover); background: var(--accent-subtle); }
 
   .feature-card p {
-    font-size: 0.82rem;
+    font-size: 0.95rem;
     color: var(--text-secondary);
     line-height: 1.6;
     margin: 0;

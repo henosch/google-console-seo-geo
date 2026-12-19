@@ -1,4 +1,7 @@
-# --- Stage 1: Build Go backend ---
+# google-console-seo-geo — SEO, Google Search Console & GEO auditor
+# Configuration: config/default.env (built in) + optional custom.env, see there.
+
+# --- Stage 1: Go backend ---
 FROM golang:1.26-alpine AS go-builder
 
 RUN apk add --no-cache gcc musl-dev
@@ -11,9 +14,10 @@ RUN go mod download
 COPY cmd/ ./cmd/
 COPY internal/ ./internal/
 
-RUN CGO_ENABLED=1 GOOS=linux go build -ldflags="-s -w" -o /app/server ./cmd/server
+ARG VERSION=dev
+RUN CGO_ENABLED=1 GOOS=linux go build -ldflags="-s -w -X main.version=${VERSION}" -o /app/server ./cmd/server
 
-# --- Stage 2: Build Astro frontend ---
+# --- Stage 2: Astro frontend ---
 FROM node:22-alpine AS web-builder
 
 WORKDIR /web
@@ -23,36 +27,43 @@ RUN npm ci --ignore-scripts
 
 COPY web/ ./
 
-# Optional subpath hosting (e.g. /seo). Default "/" = unchanged behaviour.
-ARG BASE_PATH=/
-ARG SITE_URL=
-ENV BASE_PATH=${BASE_PATH} SITE_URL=${SITE_URL}
-
+# Built with a placeholder base; the entrypoint replaces it with BASE_PATH at
+# start, so one image works at "/" and under any subpath.
+ENV BASE_PATH=/__SEO_BASE_PATH__
 RUN npm run build && npm prune --omit=dev
 
-# --- Stage 3: Production image ---
+# --- Stage 3: runtime ---
 FROM alpine:3.22
 
-RUN apk add --no-cache ca-certificates nodejs npm
+ARG VERSION=dev
+LABEL org.opencontainers.image.title="google-console-seo-geo" \
+      org.opencontainers.image.description="Self-hosted SEO, Google Search Console and GEO / AI readiness auditor" \
+      org.opencontainers.image.source="https://github.com/henosch/google-console-seo-geo" \
+      org.opencontainers.image.url="https://github.com/henosch/google-console-seo-geo" \
+      org.opencontainers.image.authors="henosch@github" \
+      org.opencontainers.image.licenses="MIT" \
+      org.opencontainers.image.version="${VERSION}"
+ENV APP_VERSION=${VERSION}
+
+RUN apk add --no-cache ca-certificates nodejs tini su-exec \
+ && addgroup -S -g 10001 app && adduser -S -D -H -u 10001 -G app -h /app app
 
 WORKDIR /app
 
 COPY --from=go-builder /app/server ./server
-COPY --from=web-builder /web/dist ./web/dist
+COPY --from=web-builder /web/dist ./web/dist.template
 COPY --from=web-builder /web/node_modules ./web/node_modules
 COPY --from=web-builder /web/package.json ./web/package.json
+COPY config/default.env ./config/default.env
+COPY docker-entrypoint.sh docker-healthcheck.sh ./
 
-RUN mkdir -p /app/data
+RUN chmod +x docker-entrypoint.sh docker-healthcheck.sh \
+ && mkdir -p /app/data && chown app:app /app/data /app/web
 
-ENV PORT=8080
-ENV ALLOWED_ORIGINS=*
+VOLUME /app/data
+EXPOSE 9911 9980
 
-EXPOSE 8080 4321
+HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
+  CMD ["/app/docker-healthcheck.sh"]
 
-COPY docker-entrypoint.sh ./
-RUN chmod +x docker-entrypoint.sh
-
-HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
-  CMD wget -qO- http://localhost:8080/api/health || exit 1
-
-ENTRYPOINT ["./docker-entrypoint.sh"]
+ENTRYPOINT ["/sbin/tini", "--", "/app/docker-entrypoint.sh"]

@@ -1,4 +1,4 @@
-// Prefixes root-relative paths with the Astro `base` (set via BASE_PATH at build time).
+// Prefixes root-relative paths with the Astro `base` (BASE_PATH; the Docker image sets it at start).
 // With the default base "/" this returns the path unchanged.
 const BASE = (import.meta.env.BASE_URL || '/').replace(/\/+$/, '');
 

@@ -3,9 +3,9 @@ package analyzer_test
 import (
 	"testing"
 
-	"github.com/booltools/booltools-seo-crawler/internal/domain/valueobject"
-	"github.com/booltools/booltools-seo-crawler/internal/infrastructure/analyzer/rules/technical"
-	"github.com/booltools/booltools-seo-crawler/internal/infrastructure/crawler"
+	"github.com/henosch/google-console-seo-geo/internal/domain/valueobject"
+	"github.com/henosch/google-console-seo-geo/internal/infrastructure/analyzer/rules/technical"
+	"github.com/henosch/google-console-seo-geo/internal/infrastructure/crawler"
 )
 
 func TestRobotsTxtChecker_Missing(t *testing.T) {

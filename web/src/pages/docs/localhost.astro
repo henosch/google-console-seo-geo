@@ -16,6 +16,7 @@ import DocsLayout from '../../layouts/DocsLayout.astro';
     <li><code>127.0.0.1:3000</code></li>
     <li><code>http://127.0.0.1:8080</code></li>
   </ul>
+  <p><strong>Docker:</strong> inside the container <code>localhost</code> is the container itself. To audit a dev server running on the Docker host, use <code>host.docker.internal:3000</code> (the compose file maps it to the host; with <code>docker run</code> add <code>--add-host=host.docker.internal:host-gateway</code>). The dev server must listen on an address the container can reach, e.g. <code>0.0.0.0</code>.</p>
 
   <h2>SDK CLI</h2>
   <p>Use the <code>--url</code> flag with a localhost address:</p>

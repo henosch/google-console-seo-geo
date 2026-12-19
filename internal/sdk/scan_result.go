@@ -1,6 +1,6 @@
 package sdk
 
-import "github.com/booltools/booltools-seo-crawler/internal/domain/valueobject"
+import "github.com/henosch/google-console-seo-geo/internal/domain/valueobject"
 
 type ScanResult struct {
 	Mode       string

@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/booltools/booltools-seo-crawler/internal/infrastructure/crawler"
+	"github.com/henosch/google-console-seo-geo/internal/infrastructure/crawler"
 )
 
 func TestDirectoryIndexURL(t *testing.T) {

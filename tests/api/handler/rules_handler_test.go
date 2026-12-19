@@ -5,8 +5,8 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/booltools/booltools-seo-crawler/internal/api/handler"
-	"github.com/booltools/booltools-seo-crawler/internal/infrastructure/analyzer"
+	"github.com/henosch/google-console-seo-geo/internal/api/handler"
+	"github.com/henosch/google-console-seo-geo/internal/infrastructure/analyzer"
 )
 
 // Every rule of the manifest must be selectable in the UI, i.e. listed by /api/rules.

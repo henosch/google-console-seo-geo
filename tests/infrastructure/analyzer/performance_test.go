@@ -5,9 +5,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/booltools/booltools-seo-crawler/internal/domain/valueobject"
-	"github.com/booltools/booltools-seo-crawler/internal/infrastructure/analyzer/rules/performance"
-	"github.com/booltools/booltools-seo-crawler/internal/infrastructure/crawler"
+	"github.com/henosch/google-console-seo-geo/internal/domain/valueobject"
+	"github.com/henosch/google-console-seo-geo/internal/infrastructure/analyzer/rules/performance"
+	"github.com/henosch/google-console-seo-geo/internal/infrastructure/crawler"
 )
 
 func TestResourceChecker_FewScripts(t *testing.T) {

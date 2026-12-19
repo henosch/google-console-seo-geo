@@ -10,8 +10,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/booltools/booltools-seo-crawler/internal/infrastructure/analyzer"
-	"github.com/booltools/booltools-seo-crawler/internal/infrastructure/crawler"
+	"github.com/henosch/google-console-seo-geo/internal/infrastructure/analyzer"
+	"github.com/henosch/google-console-seo-geo/internal/infrastructure/crawler"
 )
 
 type LiveScanner struct {

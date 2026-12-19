@@ -4,10 +4,10 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/booltools/booltools-seo-crawler/internal/application/dto"
-	"github.com/booltools/booltools-seo-crawler/internal/domain/entity"
-	"github.com/booltools/booltools-seo-crawler/internal/domain/repository"
-	"github.com/booltools/booltools-seo-crawler/internal/infrastructure/queue"
+	"github.com/henosch/google-console-seo-geo/internal/application/dto"
+	"github.com/henosch/google-console-seo-geo/internal/domain/entity"
+	"github.com/henosch/google-console-seo-geo/internal/domain/repository"
+	"github.com/henosch/google-console-seo-geo/internal/infrastructure/queue"
 )
 
 type StartCrawlUseCase struct {

@@ -3,16 +3,16 @@ package valueobject
 import "fmt"
 
 type GeoScore struct {
-	Overall        float64
-	CrawlerAccess  float64
-	LlmsTxt        float64
-	Citability     float64
-	EntityAuth     float64
-	AIFriendly     float64
-	TotalRules     int
-	PassedRules    int
-	FailedRules    int
-	WarningRules   int
+	Overall       float64
+	CrawlerAccess float64
+	LlmsTxt       float64
+	Citability    float64
+	EntityAuth    float64
+	AIFriendly    float64
+	TotalRules    int
+	PassedRules   int
+	FailedRules   int
+	WarningRules  int
 }
 
 func NewGeoScore() GeoScore {
@@ -20,11 +20,11 @@ func NewGeoScore() GeoScore {
 }
 
 var geoSubcategoryWeights = map[string]float64{
-	"crawler_access":    0.25,
-	"llms_txt":          0.15,
-	"citability":        0.25,
-	"entity_authority":  0.15,
-	"ai_friendly":       0.20,
+	"crawler_access":   0.25,
+	"llms_txt":         0.15,
+	"citability":       0.25,
+	"entity_authority": 0.15,
+	"ai_friendly":      0.20,
 }
 
 func (g *GeoScore) Calculate(rules []AuditRule) {
@@ -141,11 +141,11 @@ func (g GeoScore) Grade() string {
 
 func classifyGeoRule(key string) string {
 	prefixes := map[string]string{
-		"geo_crawler_":   "crawler_access",
-		"geo_llms_":      "llms_txt",
+		"geo_crawler_":    "crawler_access",
+		"geo_llms_":       "llms_txt",
 		"geo_citability_": "citability",
-		"geo_entity_":    "entity_authority",
-		"geo_ai_":        "ai_friendly",
+		"geo_entity_":     "entity_authority",
+		"geo_ai_":         "ai_friendly",
 	}
 	for prefix, subcat := range prefixes {
 		if len(key) >= len(prefix) && key[:len(prefix)] == prefix {

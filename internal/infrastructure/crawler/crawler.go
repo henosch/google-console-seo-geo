@@ -12,9 +12,9 @@ import (
 	"time"
 
 	"github.com/PuerkitoBio/goquery"
-	"github.com/booltools/booltools-seo-crawler/internal/domain/valueobject"
-	"github.com/booltools/booltools-seo-crawler/internal/infrastructure/pagespeed"
 	"github.com/gocolly/colly/v2"
+	"github.com/henosch/google-console-seo-geo/internal/domain/valueobject"
+	"github.com/henosch/google-console-seo-geo/internal/infrastructure/pagespeed"
 )
 
 type sitemapURLSet struct {
@@ -27,8 +27,8 @@ type sitemapURLEntry struct {
 }
 
 type sitemapIndexSet struct {
-	XMLName  xml.Name              `xml:"sitemapindex"`
-	Sitemaps []sitemapIndexEntry   `xml:"sitemap"`
+	XMLName  xml.Name            `xml:"sitemapindex"`
+	Sitemaps []sitemapIndexEntry `xml:"sitemap"`
 }
 
 type sitemapIndexEntry struct {
@@ -129,7 +129,6 @@ func (sc *SiteCrawler) Crawl(targetDomain string, options CrawlOptions, onPage O
 		colly.Async(true),
 		colly.UserAgent(userAgent),
 	)
-
 
 	collector.Limit(&colly.LimitRule{
 		DomainGlob:  "*",

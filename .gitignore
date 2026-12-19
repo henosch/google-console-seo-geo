@@ -61,3 +61,10 @@ seo-crawler.env
 
 # Local assistant notes, not part of the repository
 CLAUDE.md
+
+# Local configuration (PageSpeed key, domain); config/default.env is the template
+config/custom.env
+
+# Local backups of migrated settings
+.local-backup/
+config/letsencrypt/

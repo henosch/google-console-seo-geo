@@ -3,10 +3,10 @@ package analyzer_test
 import (
 	"testing"
 
-	"github.com/booltools/booltools-seo-crawler/internal/domain/valueobject"
-	"github.com/booltools/booltools-seo-crawler/internal/infrastructure/analyzer/rules/ads"
-	"github.com/booltools/booltools-seo-crawler/internal/infrastructure/analyzer/rules/analytics"
-	"github.com/booltools/booltools-seo-crawler/internal/infrastructure/crawler"
+	"github.com/henosch/google-console-seo-geo/internal/domain/valueobject"
+	"github.com/henosch/google-console-seo-geo/internal/infrastructure/analyzer/rules/ads"
+	"github.com/henosch/google-console-seo-geo/internal/infrastructure/analyzer/rules/analytics"
+	"github.com/henosch/google-console-seo-geo/internal/infrastructure/crawler"
 )
 
 const ga4Snippet = `<script async src="https://www.googletagmanager.com/gtag/js?id=G-ABC123XYZ"></script>

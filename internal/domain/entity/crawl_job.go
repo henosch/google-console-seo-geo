@@ -5,8 +5,8 @@ import (
 	"net/url"
 	"time"
 
-	"github.com/booltools/booltools-seo-crawler/internal/domain/valueobject"
 	"github.com/google/uuid"
+	"github.com/henosch/google-console-seo-geo/internal/domain/valueobject"
 )
 
 type CrawlStatus string
@@ -20,27 +20,27 @@ const (
 )
 
 type CrawlJob struct {
-	ID             string
-	Domain         string
-	Status         CrawlStatus
-	MaxPages       int
-	PagesCrawled   int
-	IssuesFound    int
+	ID                  string
+	Domain              string
+	Status              CrawlStatus
+	MaxPages            int
+	PagesCrawled        int
+	IssuesFound         int
 	SeoScore            valueobject.SeoScore
 	GeoScore            valueobject.GeoScore
 	AgentReadinessScore valueobject.AgentReadinessScore
-	ErrorMessage   string
-	SelectedRules  []string
-	ExcludeURLs    []string
-	OnlyURLs       []string
-	ExcludeNoindex bool
-	URLMapper      []valueobject.URLMapping
+	ErrorMessage        string
+	SelectedRules       []string
+	ExcludeURLs         []string
+	OnlyURLs            []string
+	ExcludeNoindex      bool
+	URLMapper           []valueobject.URLMapping
 	// UsePageSpeed: query the PageSpeed Insights API for this job (decided per
 	// request; not persisted).
 	UsePageSpeed bool
 	CreatedAt    time.Time
-	UpdatedAt      time.Time
-	CompletedAt    *time.Time
+	UpdatedAt    time.Time
+	CompletedAt  *time.Time
 }
 
 type CrawlJobOptions struct {
@@ -56,21 +56,21 @@ type CrawlJobOptions struct {
 
 func NewCrawlJob(options CrawlJobOptions) (*CrawlJob, error) {
 	job := &CrawlJob{
-		ID:             uuid.New().String(),
-		Domain:         options.Domain,
-		Status:         CrawlStatusQueued,
-		MaxPages:       options.MaxPages,
-		SelectedRules:  options.SelectedRules,
-		ExcludeURLs:    options.ExcludeURLs,
-		OnlyURLs:       options.OnlyURLs,
-		ExcludeNoindex: options.ExcludeNoindex,
-		URLMapper:      options.URLMapper,
-		UsePageSpeed:   options.UsePageSpeed,
+		ID:                  uuid.New().String(),
+		Domain:              options.Domain,
+		Status:              CrawlStatusQueued,
+		MaxPages:            options.MaxPages,
+		SelectedRules:       options.SelectedRules,
+		ExcludeURLs:         options.ExcludeURLs,
+		OnlyURLs:            options.OnlyURLs,
+		ExcludeNoindex:      options.ExcludeNoindex,
+		URLMapper:           options.URLMapper,
+		UsePageSpeed:        options.UsePageSpeed,
 		SeoScore:            valueobject.NewSeoScore(),
 		GeoScore:            valueobject.NewGeoScore(),
 		AgentReadinessScore: valueobject.NewAgentReadinessScore(),
-		CreatedAt:      time.Now().UTC(),
-		UpdatedAt:      time.Now().UTC(),
+		CreatedAt:           time.Now().UTC(),
+		UpdatedAt:           time.Now().UTC(),
 	}
 
 	if err := job.Validate(); err != nil {

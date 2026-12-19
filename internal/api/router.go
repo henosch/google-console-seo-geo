@@ -1,16 +1,22 @@
 package api
 
 import (
-	"github.com/booltools/booltools-seo-crawler/internal/infrastructure/pagespeed"
+	"github.com/henosch/google-console-seo-geo/internal/infrastructure/pagespeed"
 	"net/http"
 	"time"
 
-	"github.com/booltools/booltools-seo-crawler/internal/api/handler"
-	"github.com/booltools/booltools-seo-crawler/internal/api/middleware"
-	"github.com/booltools/booltools-seo-crawler/internal/application/usecase"
 	"github.com/go-chi/chi/v5"
 	chimiddleware "github.com/go-chi/chi/v5/middleware"
+	"github.com/henosch/google-console-seo-geo/internal/api/handler"
+	"github.com/henosch/google-console-seo-geo/internal/api/middleware"
+	"github.com/henosch/google-console-seo-geo/internal/application/usecase"
 )
+
+// RateLimitPerMinute is the number of /api requests per minute and client IP.
+var RateLimitPerMinute = 30
+
+// Version is the release of the running build (set from main via -ldflags).
+var Version = "dev"
 
 func NewRouter(
 	startCrawl *usecase.StartCrawlUseCase,
@@ -40,7 +46,7 @@ func NewRouter(
 	rulesHandler := handler.NewRulesHandler()
 
 	router.Route("/api", func(apiRouter chi.Router) {
-		apiRouter.Use(middleware.RateLimitMiddleware(30))
+		apiRouter.Use(middleware.RateLimitMiddleware(RateLimitPerMinute))
 
 		apiRouter.Get("/rules", rulesHandler.ListRules)
 		apiRouter.Post("/crawl", crawlHandler.StartCrawl)
@@ -51,7 +57,7 @@ func NewRouter(
 
 		apiRouter.Get("/health", func(writer http.ResponseWriter, request *http.Request) {
 			writer.Header().Set("Content-Type", "application/json")
-			writer.Write([]byte(`{"status":"ok"}`))
+			writer.Write([]byte(`{"status":"ok","version":"` + Version + `"}`))
 		})
 	})
 

@@ -4,13 +4,13 @@ import DocsLayout from '../../layouts/DocsLayout.astro';
 
 <DocsLayout title="API Reference" activeSection="api">
   <h1>API Reference</h1>
-  <p>The backend exposes a REST API at <code>http://localhost:8080</code> (default). All endpoints return JSON.</p>
+  <p>The backend exposes a REST API at <code>http://localhost:9911</code> (default; under a subpath at <code>&lt;BASE_PATH&gt;/api</code>). All endpoints return JSON.</p>
 
   <h2>Endpoints</h2>
 
   <h3>GET /api/rules</h3>
   <p>Returns all available audit rules grouped by category, and all rule presets.</p>
-  <pre><code>curl http://localhost:8080/api/rules | jq</code></pre>
+  <pre><code>curl http://localhost:9911/api/rules | jq</code></pre>
   <p><strong>Response:</strong></p>
   <pre><code>{'{'}
   "categories": [
@@ -34,7 +34,7 @@ import DocsLayout from '../../layouts/DocsLayout.astro';
 
   <h3>POST /api/crawl</h3>
   <p>Start a new crawl job for a domain.</p>
-  <pre><code>curl -X POST http://localhost:8080/api/crawl \
+  <pre><code>curl -X POST http://localhost:9911/api/crawl \
   -H "Content-Type: application/json" \
   -d '{'{'}
     "domain": "example.com",
@@ -58,26 +58,26 @@ import DocsLayout from '../../layouts/DocsLayout.astro';
 
   <h3>GET /api/crawl/:id/progress</h3>
   <p>Server-Sent Events stream for real-time crawl progress.</p>
-  <pre><code>curl -N http://localhost:8080/api/crawl/&lt;job-id&gt;/progress</code></pre>
+  <pre><code>curl -N http://localhost:9911/api/crawl/&lt;job-id&gt;/progress</code></pre>
   <p>Events include page completion, page count, and final result data.</p>
 
   <h3>GET /api/report/:id</h3>
   <p>Get the full audit report for a completed crawl job.</p>
-  <pre><code>curl http://localhost:8080/api/report/&lt;job-id&gt; | jq</code></pre>
+  <pre><code>curl http://localhost:9911/api/report/&lt;job-id&gt; | jq</code></pre>
 
   <h3>GET /api/report/:id/export/csv</h3>
   <p>Download the report as a CSV file.</p>
-  <pre><code>curl -o report.csv http://localhost:8080/api/report/&lt;job-id&gt;/export/csv</code></pre>
+  <pre><code>curl -o report.csv http://localhost:9911/api/report/&lt;job-id&gt;/export/csv</code></pre>
   <p><strong>Query params:</strong> <code>?exclude=rule_key1,rule_key2</code> to omit specific rules.</p>
 
   <h3>GET /api/report/:id/export/md</h3>
   <p>Download the report as a Markdown file (AI-agent-friendly format).</p>
-  <pre><code>curl -o report.md http://localhost:8080/api/report/&lt;job-id&gt;/export/md</code></pre>
+  <pre><code>curl -o report.md http://localhost:9911/api/report/&lt;job-id&gt;/export/md</code></pre>
   <p><strong>Query params:</strong> <code>?exclude=rule_key1,rule_key2</code> to omit specific rules.</p>
 
   <h3>GET /api/health</h3>
   <p>Health check endpoint.</p>
-  <pre><code>curl http://localhost:8080/api/health</code></pre>
+  <pre><code>curl http://localhost:9911/api/health</code></pre>
   <p><strong>Response:</strong> <code>{'{"status":"ok"}'}</code></p>
 
   <h2>Authentication</h2>
@@ -95,15 +95,15 @@ import DocsLayout from '../../layouts/DocsLayout.astro';
 
   <h2>Example: cURL</h2>
   <pre><code># Start a crawl
-curl -X POST http://localhost:8080/api/crawl \
+curl -X POST http://localhost:9911/api/crawl \
   -H "Content-Type: application/json" \
   -d '{'{'}
     "domain": "example.com"
   {'}'}'
 
 # Get the report
-curl http://localhost:8080/api/report/YOUR_JOB_ID
+curl http://localhost:9911/api/report/YOUR_JOB_ID
 
 # Export as markdown
-curl http://localhost:8080/api/report/YOUR_JOB_ID/export/md -o report.md</code></pre>
+curl http://localhost:9911/api/report/YOUR_JOB_ID/export/md -o report.md</code></pre>
 </DocsLayout>

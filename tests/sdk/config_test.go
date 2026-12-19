@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/booltools/booltools-seo-crawler/internal/sdk"
+	"github.com/henosch/google-console-seo-geo/internal/sdk"
 )
 
 func TestDefaultConfig(t *testing.T) {

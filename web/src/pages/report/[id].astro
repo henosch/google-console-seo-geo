@@ -1,4 +1,5 @@
 ---
+import { apiUrl } from '../../lib/runtime';
 import { withBase } from '../../lib/base';
 import Layout from '../../layouts/Layout.astro';
 import ProgressBar from '../../components/ProgressBar.astro';
@@ -7,7 +8,7 @@ import AuditCategory from '../../components/AuditCategory.astro';
 
 const { id } = Astro.params;
 
-const apiBaseUrl = import.meta.env.PUBLIC_API_URL || 'http://localhost:8080';
+const apiBaseUrl = apiUrl;
 
 type Issue = {
   ruleKey: string;
@@ -104,6 +105,8 @@ type CategoryGroup = {
   label: string;
   score?: number;
   issues: Issue[];
+  count: number;
+  googleCount: number;
 };
 
 let report: ReportData | null = null;
@@ -217,9 +220,12 @@ if (report && (isCompleted || hasPartialData)) {
     label: value.label,
     score: categoryScores[key],
     issues: value.issues,
+    count: new Set(value.issues.map((issue) => issue.ruleKey)).size,
+    googleCount: new Set(value.issues.filter((issue) => issue.basis === 'google').map((issue) => issue.ruleKey)).size,
   }));
 
-  categoryGroups.sort((a, b) => b.issues.length - a.issues.length);
+  // Google first: categories with Google findings lead, then by number of findings.
+  categoryGroups.sort((a, b) => b.googleCount - a.googleCount || b.count - a.count);
 
   // Distinct rules per basis (the report lists one entry per rule).
   const issueByRule = new Map<string, Issue>();
@@ -244,7 +250,7 @@ const seoSubtitle = `${seoPassedRules} of ${seoTotalRules} checks passed · ${go
 const geoSubtitle = `${geoPassedRules} of ${geoTotalRules} checks passed`;
 ---
 
-<Layout title={`Audit Report — ${jobDomain || id}`}>
+<Layout title={`Audit Report — ${jobDomain || id}`} wide>
   {isInProgress && <ProgressBar jobId={id!} />}
 
   {isFailed && (
@@ -268,43 +274,93 @@ const geoSubtitle = `${geoPassedRules} of ${geoTotalRules} checks passed`;
 
   {(isCompleted || hasPartialData) && report && (
     <>
-      <div class="report-header">
-        <span class="domain-pill">{jobDomain}</span>
-        <h1>Audit Report{isInProgress ? ' (Live Preview)' : ''}</h1>
-        <div class="summary-row">
-          <span class="summary-item">{summaryTotalPages} pages</span>
-          <span class="sep">/</span>
-          <span class="summary-item">{summaryPassedChecks} passed</span>
-          {summaryTotalIssues > 0 && (
+      <div id="audit-meta" hidden data-id={id} data-domain={jobDomain} data-status={jobStatus}
+        data-score={isCompleted ? String(seoOverall) : ''} data-grade={isCompleted ? seoGrade : ''}></div>
+      <script>
+        // Keep the start page's "Recent audits" list in sync (this browser only).
+        const meta = document.getElementById('audit-meta');
+        if (meta?.dataset.id) {
+          try {
+            const entries = JSON.parse(localStorage.getItem('recentAudits') || '[]');
+            const existing = entries.find((entry: { id: string }) => entry.id === meta.dataset.id);
+            const update = {
+              id: meta.dataset.id,
+              domain: meta.dataset.domain || existing?.domain || '',
+              startedAt: existing?.startedAt || new Date().toISOString(),
+              status: meta.dataset.status,
+              ...(meta.dataset.score ? { score: Number(meta.dataset.score), grade: meta.dataset.grade } : {}),
+            };
+            const rest = entries.filter((entry: { id: string }) => entry.id !== meta.dataset.id);
+            localStorage.setItem('recentAudits', JSON.stringify(existing ? entries.map((entry: { id: string }) => entry.id === update.id ? update : entry) : [update, ...rest].slice(0, 8)));
+          } catch (_) { /* storage unavailable */ }
+        }
+      </script>
+      <div class="report-head">
+        <div class="report-title">
+          <span class="domain-pill">{jobDomain}</span>
+          <h1>Audit Report{isInProgress ? ' (Live Preview)' : ''}</h1>
+          <div class="summary-row">
+            <span class="summary-item">{summaryTotalPages} pages</span>
+            <span class="sep">·</span>
+            <span class="summary-item">{summaryPassedChecks} checks passed</span>
+            {summaryTotalIssues > 0 && (
+              <>
+                <span class="sep">·</span>
+                <span class="summary-badges">
+                  {(['critical', 'high', 'medium', 'low'] as const).map((severity) => severityCounts[severity] > 0 && (
+                    <button type="button" class={`summary-badge badge-${severity}`} data-severity-filter={severity}
+                      title={`Show only ${severity} findings (${googleSeverityCounts[severity]} of them Google)`}>
+                      {severityCounts[severity]} {severity}
+                    </button>
+                  ))}
+                </span>
+              </>
+            )}
+          </div>
+        </div>
+        <div class="report-actions no-print">
+          {isCompleted && (
             <>
-              <span class="sep">/</span>
-              <span class="summary-badges">
-                {(['critical', 'high', 'medium', 'low'] as const).map((severity) => severityCounts[severity] > 0 && (
-                  <button type="button" class={`summary-badge badge-${severity}`} data-severity-filter={severity}
-                    title={`Show only ${severity} findings (${googleSeverityCounts[severity]} of them Google)`}>
-                    {severityCounts[severity]} {severity}
-                  </button>
-                ))}
-              </span>
+              <button class="btn btn-outline" data-export-url={withBase(`/api/report/${id}/export/csv`)} data-export-filename={`${jobDomain}-seo-audit.csv`} title="Download the selected findings as CSV">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                <span>CSV</span>
+              </button>
+              <button class="btn btn-outline" data-export-url={withBase(`/api/report/${id}/export/md`)} data-export-filename={`${jobDomain}-ai-fix-instructions.md`} title="Download fix instructions for an AI agent (Markdown)">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                <span>AI fix list</span>
+              </button>
+              <button type="button" class="btn btn-outline" id="print-report" title="Print or save as PDF">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+                <span>PDF</span>
+              </button>
             </>
           )}
+          <a href={withBase('/')} class="btn">New audit</a>
         </div>
       </div>
 
       {isCompleted && (
-        <div class="scores-row">
-          <ScoreCard
-            title="SEO Score"
-            score={seoOverall}
-            grade={seoGrade}
-            subtitle={seoSubtitle}
-          />
-          <ScoreCard
-            title="GEO Score"
-            score={geoOverall}
-            grade={geoGrade}
-            subtitle={geoSubtitle}
-          />
+        <div class="overview">
+          <ScoreCard title="SEO Score" score={seoOverall} grade={seoGrade} subtitle={seoSubtitle} />
+          <ScoreCard title="GEO Score" score={geoOverall} grade={geoGrade} subtitle={geoSubtitle} />
+          <div class="kpis">
+            <button type="button" class="kpi kpi-google" data-basis-filter="google" title="Show Google findings">
+              <span class="kpi-value">{googleIssueCount}</span>
+              <span class="kpi-label">Google issues</span>
+            </button>
+            <button type="button" class="kpi kpi-gsc" data-basis-filter="gsc" title="Show findings Search Console reports">
+              <span class="kpi-value">{searchConsoleIssueCount}</span>
+              <span class="kpi-label">Search Console</span>
+            </button>
+            <div class="kpi">
+              <span class="kpi-value">{summaryTotalPages}</span>
+              <span class="kpi-label">Pages crawled</span>
+            </div>
+            <div class="kpi">
+              <span class="kpi-value">{googleIssueCount + otherIssueCount}</span>
+              <span class="kpi-label">Findings total</span>
+            </div>
+          </div>
         </div>
       )}
 
@@ -332,38 +388,19 @@ const geoSubtitle = `${geoPassedRules} of ${geoTotalRules} checks passed`;
         </section>
       )}
 
-      <section class="section">
-        <h2 class="section-title">Issues by Category{isInProgress ? ' (updating...)' : ''}</h2>
-        {categoryGroups.length > 0 && (
-          <div class="basis-toolbar">
-            <div class="basis-filter" role="group" aria-label="Filter findings">
-              <button type="button" class="basis-btn active" data-basis-filter="all">All findings ({googleIssueCount + otherIssueCount})</button>
-              <button type="button" class="basis-btn" data-basis-filter="google">Google only ({googleIssueCount})</button>
-              <button type="button" class="basis-btn basis-btn-gsc" data-basis-filter="gsc">Search Console ({searchConsoleIssueCount})</button>
-            </div>
-            <div class="severity-filter" role="group" aria-label="Filter by severity">
-              {(['critical', 'high', 'medium', 'low'] as const).map((severity) => severityCounts[severity] > 0 && (
-                <button type="button" class={`summary-badge badge-${severity}`} data-severity-filter={severity}>
-                  {severityCounts[severity]} {severity}
-                </button>
-              ))}
-            </div>
-            <div class="basis-select" role="group" aria-label="Select for export">
-              <span class="basis-select-label">Export:</span>
-              <button type="button" class="basis-link" data-basis-select="all">all</button>
-              <button type="button" class="basis-link" data-basis-select="google">Google</button>
-              <button type="button" class="basis-link" data-basis-select="gsc">Search Console</button>
-              <button type="button" class="basis-link" data-basis-select="none">none</button>
-            </div>
-            <p class="basis-hint">Google findings are based on Google documentation and cost fixed points in the SEO score (high 6, medium 3, low 1); Search Console findings are problems Google Search Console reports and cost 1.5x. Rules of thumb are common SEO practice that Google does not require. Click a severity to show only those findings; all findings are selected for export.</p>
-            <p class="filter-empty" hidden>No findings match this filter.</p>
-          </div>
-        )}
+      <section class="section findings" id="findings">
+        <div class="findings-head">
+          <h2 class="section-title">Findings{isInProgress ? ' (updating...)' : ''}</h2>
+          <details class="score-help no-print">
+            <summary>How findings are scored</summary>
+            <p>Google findings are based on Google documentation and cost fixed points in the SEO score (critical 10, high 6, medium 3, low 1; warnings half). Search Console findings are problems Google Search Console reports and cost 1.5x. Rules of thumb are common SEO practice that Google does not require and weigh less. All findings are selected for export; uncheck what you do not need.</p>
+          </details>
+        </div>
         {searchConsoleReports.length > 0 && (
           <div class="gsc-card">
             <div class="gsc-card-head">
               <span class="gsc-card-title">What Google Search Console will report</span>
-              <button type="button" class="basis-link" data-basis-filter="gsc">show these findings</button>
+              <button type="button" class="basis-link no-print" data-basis-filter="gsc">show these findings</button>
             </div>
             <ul class="gsc-list">
               {searchConsoleReports.map((entry) => (
@@ -373,17 +410,69 @@ const geoSubtitle = `${geoPassedRules} of ${geoTotalRules} checks passed`;
             <p class="gsc-note">The crawler has no access to your Search Console; it finds the causes of these reports so you can fix them before Google lists them. Each finding below says how to fix it.</p>
           </div>
         )}
-        {categoryGroups.map((group) => (
-          <AuditCategory
-            category={group.key}
-            label={group.label}
-            score={group.score}
-            issues={group.issues}
-          />
-        ))}
-        {categoryGroups.length === 0 && (
-          <p class="empty-state">{isInProgress ? 'Waiting for first results...' : 'No issues found — great job!'}</p>
-        )}
+        <div class="findings-layout">
+          {categoryGroups.length > 0 && (
+            <aside class="cat-nav no-print" aria-label="Categories">
+              <p class="cat-nav-title">Categories</p>
+              {categoryGroups.map((group) => (
+                <a href={`#cat-${group.key}`} class="cat-nav-link" data-nav-cat={group.key}>
+                  <span class="cat-nav-label">{group.label}</span>
+                  <span class="cat-nav-count" data-nav-count={group.key}>{group.count}</span>
+                </a>
+              ))}
+            </aside>
+          )}
+          <div class="findings-main">
+            {categoryGroups.length > 0 && (
+              <div class="basis-toolbar findings-toolbar no-print">
+                <div class="toolbar-row">
+                  <label class="search-box">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                    <input type="search" id="finding-search" placeholder="Search findings, URLs, rules…  ( / )" autocomplete="off" aria-label="Search findings" />
+                  </label>
+                  <div class="basis-filter" role="group" aria-label="Filter findings">
+                    <button type="button" class="basis-btn active" data-basis-filter="all">All <span class="btn-count">{googleIssueCount + otherIssueCount}</span></button>
+                    <button type="button" class="basis-btn" data-basis-filter="google">Google <span class="btn-count">{googleIssueCount}</span></button>
+                    <button type="button" class="basis-btn basis-btn-gsc" data-basis-filter="gsc">Search Console <span class="btn-count">{searchConsoleIssueCount}</span></button>
+                  </div>
+                </div>
+                <div class="toolbar-row">
+                  <div class="severity-filter" role="group" aria-label="Filter by severity">
+                    {(['critical', 'high', 'medium', 'low'] as const).map((severity) => severityCounts[severity] > 0 && (
+                      <button type="button" class={`summary-badge badge-${severity}`} data-severity-filter={severity}>
+                        {severityCounts[severity]} {severity}
+                      </button>
+                    ))}
+                  </div>
+                  <div class="toolbar-right">
+                    <button type="button" class="basis-link" data-expand="open">expand all</button>
+                    <button type="button" class="basis-link" data-expand="close">collapse all</button>
+                    <span class="toolbar-sep" aria-hidden="true"></span>
+                    <span class="basis-select" role="group" aria-label="Select for export">
+                      <span class="basis-select-label">Select for export:</span>
+                      <button type="button" class="basis-link" data-basis-select="all">all</button>
+                      <button type="button" class="basis-link" data-basis-select="google">Google</button>
+                      <button type="button" class="basis-link" data-basis-select="gsc">Search Console</button>
+                      <button type="button" class="basis-link" data-basis-select="none">none</button>
+                    </span>
+                  </div>
+                </div>
+              </div>
+            )}
+            <p class="filter-empty" hidden>No findings match this filter. <button type="button" class="basis-link" id="reset-filters">Reset filters</button></p>
+            {categoryGroups.map((group) => (
+              <AuditCategory
+                category={group.key}
+                label={group.label}
+                score={group.score}
+                issues={group.issues}
+              />
+            ))}
+            {categoryGroups.length === 0 && (
+              <p class="empty-state">{isInProgress ? 'Waiting for first results...' : 'No issues found — great job!'}</p>
+            )}
+          </div>
+        </div>
       </section>
 
       {isCompleted && linksToChange.length > 0 && (
@@ -418,44 +507,38 @@ const geoSubtitle = `${geoPassedRules} of ${geoTotalRules} checks passed`;
         </section>
       )}
 
-      <div class="actions-bar">
-        {isCompleted && (
-          <>
-            <button class="btn btn-outline" data-export-url={withBase(`/api/report/${id}/export/csv`)} data-export-filename={`${jobDomain}-seo-audit.csv`}>
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-              Download CSV
-            </button>
-            <button class="btn btn-outline" data-export-url={withBase(`/api/report/${id}/export/md`)} data-export-filename={`${jobDomain}-ai-fix-instructions.md`}>
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
-              Download AI Fix (.md)
-            </button>
-          </>
-        )}
-        <a href={withBase('/')} class="btn btn-outline">New Crawl</a>
-      </div>
 
       <script>
         // Filters: basis (all / Google / Search Console) and severity combine.
         let basisFilter = 'all';
         let severityFilter = '';
+        let searchQuery = '';
+        const searchInput = document.getElementById('finding-search') as HTMLInputElement | null;
         function matchesBasis(element: HTMLElement): boolean {
           if (basisFilter === 'google') return element.dataset.basis === 'google';
           if (basisFilter === 'gsc') return element.dataset.searchConsole === 'yes';
           return true;
         }
         function applyFilters(): void {
-          const filtered = basisFilter !== 'all' || severityFilter !== '';
+          const filtered = basisFilter !== 'all' || severityFilter !== '' || searchQuery !== '';
           let visibleTotal = 0;
           document.querySelectorAll<HTMLDetailsElement>('details.category').forEach((category) => {
             let visible = 0;
             category.querySelectorAll<HTMLElement>('.issue[data-basis]').forEach((issue) => {
-              const show = matchesBasis(issue) && (!severityFilter || issue.dataset.severity === severityFilter);
+              const show = matchesBasis(issue)
+                && (!severityFilter || issue.dataset.severity === severityFilter)
+                && (!searchQuery || (issue.textContent || '').toLowerCase().includes(searchQuery)
+                  || (issue.dataset.ruleKey || '').includes(searchQuery));
               issue.hidden = !show;
               if (show) visible++;
             });
             category.hidden = visible === 0;
             if (filtered && visible > 0) category.open = true;
             visibleTotal += visible;
+            const key = category.dataset.category || '';
+            const count = document.querySelector<HTMLElement>(`[data-nav-count="${key}"]`);
+            if (count) count.textContent = String(visible);
+            document.querySelector(`[data-nav-cat="${key}"]`)?.classList.toggle('empty', visible === 0);
           });
           document.querySelectorAll('[data-basis-filter]').forEach((button) =>
             button.classList.toggle('active', (button as HTMLElement).dataset.basisFilter === basisFilter));
@@ -468,7 +551,7 @@ const geoSubtitle = `${geoPassedRules} of ${geoTotalRules} checks passed`;
           button.addEventListener('click', () => {
             basisFilter = button.dataset.basisFilter || 'all';
             applyFilters();
-            if (button.closest('.gsc-card')) document.querySelector('.basis-toolbar')?.scrollIntoView({ behavior: 'smooth' });
+            if (!button.closest('.findings-toolbar')) document.getElementById('findings')?.scrollIntoView({ behavior: 'smooth' });
           });
         });
         document.querySelectorAll<HTMLButtonElement>('[data-severity-filter]').forEach((button) => {
@@ -476,8 +559,52 @@ const geoSubtitle = `${geoPassedRules} of ${geoTotalRules} checks passed`;
             const severity = button.dataset.severityFilter || '';
             severityFilter = severityFilter === severity ? '' : severity;
             applyFilters();
-            if (button.closest('.summary-badges')) document.querySelector('.basis-toolbar')?.scrollIntoView({ behavior: 'smooth' });
+            if (!button.closest('.findings-toolbar')) document.getElementById('findings')?.scrollIntoView({ behavior: 'smooth' });
           });
+        });
+
+        // Text search ("/" focuses it), expand/collapse, reset, print.
+        let searchTimer = 0;
+        searchInput?.addEventListener('input', () => {
+          window.clearTimeout(searchTimer);
+          searchTimer = window.setTimeout(() => {
+            searchQuery = searchInput.value.trim().toLowerCase();
+            applyFilters();
+          }, 120);
+        });
+        document.addEventListener('keydown', (event) => {
+          const target = event.target as HTMLElement;
+          if (event.key === '/' && searchInput && !['INPUT', 'TEXTAREA'].includes(target.tagName)) {
+            event.preventDefault();
+            searchInput.focus();
+          } else if (event.key === 'Escape' && target === searchInput && searchInput) {
+            searchInput.value = '';
+            searchQuery = '';
+            applyFilters();
+          }
+        });
+        document.querySelectorAll<HTMLButtonElement>('[data-expand]').forEach((button) => {
+          button.addEventListener('click', () => {
+            const open = button.dataset.expand === 'open';
+            document.querySelectorAll<HTMLDetailsElement>('details.category:not([hidden])').forEach((category) => { category.open = open; });
+          });
+        });
+        document.getElementById('reset-filters')?.addEventListener('click', () => {
+          basisFilter = 'all';
+          severityFilter = '';
+          searchQuery = '';
+          if (searchInput) searchInput.value = '';
+          applyFilters();
+        });
+        document.querySelectorAll<HTMLAnchorElement>('.cat-nav-link').forEach((link) => {
+          link.addEventListener('click', () => {
+            const target = document.getElementById(`cat-${link.dataset.navCat}`) as HTMLDetailsElement | null;
+            if (target) target.open = true;
+          });
+        });
+        document.getElementById('print-report')?.addEventListener('click', () => {
+          document.querySelectorAll<HTMLDetailsElement>('details.category').forEach((category) => { category.open = true; });
+          window.print();
         });
 
         // Export selection shortcuts.
@@ -510,7 +637,7 @@ const geoSubtitle = `${geoPassedRules} of ${geoTotalRules} checks passed`;
               : baseUrl;
 
             button.setAttribute('disabled', 'true');
-            const originalText = button.textContent;
+            const originalHTML = button.innerHTML;
             button.textContent = 'Downloading...';
 
             try {
@@ -529,7 +656,7 @@ const geoSubtitle = `${geoPassedRules} of ${geoTotalRules} checks passed`;
               alert('Failed to download the file. Please try again.');
             } finally {
               button.removeAttribute('disabled');
-              button.textContent = originalText;
+              button.innerHTML = originalHTML;
             }
           });
         });
@@ -573,9 +700,197 @@ const geoSubtitle = `${geoPassedRules} of ${geoTotalRules} checks passed`;
 </script>
 
 <style>
-  .report-header {
-    text-align: center;
+  .report-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 1rem 2rem;
+    flex-wrap: wrap;
+    margin-bottom: 1.5rem;
+  }
+
+  .report-title h1 {
+    font-size: 1.6rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    margin-bottom: 0.35rem;
+  }
+
+  .report-actions {
+    display: flex;
+    gap: 0.4rem;
+    flex-wrap: wrap;
+  }
+
+  .report-actions .btn { gap: 0.4rem; padding: 0.45rem 0.8rem; font-size: 0.8rem; }
+
+  .overview {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1.1fr;
+    gap: 0.75rem;
     margin-bottom: 2rem;
+  }
+
+  .kpis {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.75rem;
+  }
+
+  .kpi {
+    font: inherit;
+    text-align: left;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow);
+    padding: 0.8rem 0.9rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.1rem;
+    color: var(--text);
+  }
+
+  button.kpi { cursor: pointer; transition: border-color 0.15s, transform 0.15s; }
+  button.kpi:hover { border-color: var(--green); transform: translateY(-1px); }
+  button.kpi.active { border-color: var(--green); background: var(--green-bg); }
+  .kpi-value { font-size: 1.5rem; font-weight: 700; letter-spacing: -0.02em; line-height: 1.1; }
+  .kpi-label { font-size: 0.72rem; color: var(--text-secondary); }
+  .kpi-google .kpi-value, .kpi-gsc .kpi-value { color: var(--green); }
+
+  .findings-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 1rem;
+    flex-wrap: wrap;
+  }
+
+  .score-help { font-size: 0.75rem; color: var(--text-muted); max-width: 560px; }
+  .score-help summary { cursor: pointer; color: var(--accent-hover); list-style: none; text-align: right; }
+  .score-help summary::-webkit-details-marker { display: none; }
+  .score-help p { margin: 0.4rem 0 0.75rem; line-height: 1.5; }
+
+  .findings-layout {
+    display: grid;
+    grid-template-columns: 220px minmax(0, 1fr);
+    gap: 1.25rem;
+    align-items: start;
+  }
+
+  .cat-nav {
+    position: sticky;
+    top: 72px;
+    max-height: calc(100vh - 90px);
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    padding-right: 0.25rem;
+  }
+
+  .cat-nav-title {
+    font-size: 0.68rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-muted);
+    margin: 0 0 0.4rem 0.6rem;
+  }
+
+  .cat-nav-link {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.35rem 0.6rem;
+    border-radius: var(--radius);
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+  }
+
+  .cat-nav-link:hover { background: var(--surface-hover); color: var(--text); text-decoration: none; }
+  .cat-nav-link.empty { opacity: 0.4; }
+  .cat-nav-count { font-family: var(--mono); font-size: 0.72rem; color: var(--text-muted); }
+
+  .findings-toolbar {
+    position: sticky;
+    top: 56px;
+    z-index: 20;
+    background: color-mix(in srgb, var(--bg) 92%, transparent);
+    backdrop-filter: blur(10px);
+    padding: 0.6rem 0;
+    margin-bottom: 0.5rem;
+    border-bottom: 1px solid var(--border-subtle);
+    flex-direction: column;
+    align-items: stretch !important;
+    gap: 0.5rem !important;
+  }
+
+  .toolbar-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 0.75rem;
+    flex-wrap: wrap;
+  }
+
+  .toolbar-right { display: inline-flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; font-size: 0.72rem; }
+  .toolbar-sep { width: 1px; height: 14px; background: var(--border); }
+
+  .search-box {
+    flex: 1;
+    min-width: 220px;
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 0 0.6rem;
+    color: var(--text-muted);
+  }
+
+  .search-box:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-subtle); }
+
+  .search-box input {
+    flex: 1;
+    border: none;
+    outline: none;
+    background: transparent;
+    color: var(--text);
+    font: inherit;
+    font-size: 0.82rem;
+    padding: 0.45rem 0;
+  }
+
+  .btn-count {
+    font-family: var(--mono);
+    font-size: 0.68rem;
+    opacity: 0.75;
+    margin-left: 0.2rem;
+  }
+
+  :global(details.category) { scroll-margin-top: 150px; }
+
+  @media (max-width: 1023px) {
+    .findings-layout { grid-template-columns: minmax(0, 1fr); }
+    .cat-nav { display: none; }
+    .overview { grid-template-columns: 1fr 1fr; }
+    .kpis { grid-column: 1 / -1; grid-template-columns: repeat(4, 1fr); }
+  }
+
+  @media (max-width: 640px) {
+    .overview { grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+    .kpis { grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+    .report-head { align-items: flex-start; }
+    .report-title h1 { font-size: 1.35rem; }
+    .search-box { min-width: 100%; }
+    .toolbar-right .basis-select { display: none; }
+  }
+
+  @media print {
+    .findings-layout { display: block; }
+    .issue[hidden] { display: block !important; }
   }
 
   .domain-pill {
@@ -584,24 +899,17 @@ const geoSubtitle = `${geoPassedRules} of ${geoTotalRules} checks passed`;
     font-size: 0.8rem;
     color: var(--accent-hover);
     background: var(--accent-subtle);
-    border: 1px solid rgba(99, 102, 241, 0.12);
-    padding: 0.25rem 0.75rem;
+    border: 1px solid var(--accent-subtle);
+    padding: 0.2rem 0.7rem;
     border-radius: 999px;
-    margin-bottom: 0.75rem;
-  }
-
-  .report-header h1 {
-    font-size: 1.75rem;
-    font-weight: 700;
-    letter-spacing: -0.02em;
     margin-bottom: 0.5rem;
   }
 
   .summary-row {
     display: flex;
     gap: 0.5rem;
-    justify-content: center;
     align-items: center;
+    flex-wrap: wrap;
   }
 
   .summary-item {
@@ -615,7 +923,6 @@ const geoSubtitle = `${geoPassedRules} of ${geoTotalRules} checks passed`;
     gap: 0.35rem;
     align-items: center;
     flex-wrap: wrap;
-    justify-content: center;
   }
 
   .summary-badge {
@@ -645,6 +952,7 @@ const geoSubtitle = `${geoPassedRules} of ${geoTotalRules} checks passed`;
     margin-bottom: 0.75rem;
   }
   .gsc-card-head { display: flex; justify-content: space-between; align-items: baseline; gap: 0.5rem; flex-wrap: wrap; }
+  .gsc-card .basis-link { font-size: 0.75rem; }
   .gsc-card-title { font-size: 0.85rem; font-weight: 600; color: var(--green); }
   .gsc-list { list-style: none; margin: 0.5rem 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 0.25rem 1rem; }
   .gsc-list li { display: flex; justify-content: space-between; gap: 0.5rem; font-size: 0.78rem; color: var(--text); }
@@ -911,18 +1219,6 @@ const geoSubtitle = `${geoPassedRules} of ${geoTotalRules} checks passed`;
     color: var(--text-secondary);
     padding-left: 0.9rem;
     margin-top: 0.2rem;
-  }
-
-  .actions-bar {
-    display: flex;
-    justify-content: center;
-    gap: 0.5rem;
-    padding: 1.5rem 0 0.5rem;
-    flex-wrap: wrap;
-  }
-
-  .actions-bar .btn {
-    gap: 0.4rem;
   }
 
   @media (max-width: 640px) {

@@ -4,8 +4,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/booltools/booltools-seo-crawler/internal/domain/valueobject"
-	"github.com/booltools/booltools-seo-crawler/internal/infrastructure/analyzer/rules/url_structure"
+	"github.com/henosch/google-console-seo-geo/internal/domain/valueobject"
+	"github.com/henosch/google-console-seo-geo/internal/infrastructure/analyzer/rules/url_structure"
 )
 
 func TestURLStructureChecker_CleanURL(t *testing.T) {

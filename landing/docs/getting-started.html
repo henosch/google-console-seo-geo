@@ -3,23 +3,23 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Getting Started — Booltools SEO Crawler</title>
+    <title>Getting Started — Google Console SEO & GEO</title>
     <meta
       name="description"
-      content="Install and run the Booltools SEO Crawler locally in a few minutes. Prerequisites, setup guide, Docker deployment, and development commands."
+      content="Run Google Console SEO & GEO with Docker in a minute: docker run, compose, configuration, setup guide, Docker deployment, and development commands."
     />
     <link
       rel="canonical"
       href="https://henosch.github.io/google-console-seo-geo/docs/getting-started.html"
     />
-    <meta name="author" content="Booltools" />
+    <meta name="author" content="henosch@github" />
     <meta
       property="og:title"
-      content="Getting Started — Booltools SEO Crawler"
+      content="Getting Started — Google Console SEO & GEO"
     />
     <meta
       property="og:description"
-      content="Install and run the Booltools SEO Crawler locally in a few minutes. Prerequisites, setup guide, Docker deployment, and development commands."
+      content="Run Google Console SEO & GEO with Docker in a minute: docker run, compose, configuration, setup guide, Docker deployment, and development commands."
     />
     <meta property="og:type" content="article" />
     <meta
@@ -27,20 +27,19 @@
       content="https://henosch.github.io/google-console-seo-geo/docs/getting-started.html"
     />
     <meta property="og:locale" content="en_US" />
-    <meta property="og:site_name" content="Booltools SEO Crawler" />
+    <meta property="og:site_name" content="Google Console SEO & GEO" />
     <meta
       property="og:image"
       content="https://raw.githubusercontent.com/henosch/google-console-seo-geo/master/web/public/screenshots/home.png"
     />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:site" content="@booltools" />
     <meta
       name="twitter:title"
-      content="Getting Started — Booltools SEO Crawler"
+      content="Getting Started — Google Console SEO & GEO"
     />
     <meta
       name="twitter:description"
-      content="Install and run the Booltools SEO Crawler locally in a few minutes."
+      content="Install and run the Google Console SEO & GEO locally in a few minutes."
     />
     <meta
       name="twitter:image"
@@ -57,19 +56,19 @@
       {
         "@context": "https://schema.org",
         "@type": "WebPage",
-        "name": "Getting Started — Booltools SEO Crawler",
+        "name": "Getting Started — Google Console SEO & GEO",
         "url": "https://henosch.github.io/google-console-seo-geo/docs/getting-started.html",
-        "description": "Install and run the Booltools SEO Crawler locally in a few minutes.",
+        "description": "Install and run the Google Console SEO & GEO locally in a few minutes.",
         "dateModified": "2026-06-22",
         "isPartOf": {
           "@type": "WebSite",
-          "name": "Booltools SEO Crawler",
+          "name": "Google Console SEO & GEO",
           "url": "https://henosch.github.io/google-console-seo-geo/"
         },
         "author": {
-          "@type": "Organization",
-          "name": "Booltools",
-          "url": "https://github.com/booltools"
+          "@type": "Person",
+          "name": "henosch",
+          "url": "https://github.com/henosch"
         }
       }
     </script>
@@ -117,7 +116,7 @@
           <circle cx="11" cy="11" r="8" />
           <line x1="21" y1="21" x2="16.65" y2="16.65" />
         </svg>
-        <span>Booltools SEO Crawler</span></a
+        <span>Google Console SEO & GEO</span></a
       >
       <a
         href="https://github.com/henosch/google-console-seo-geo"
@@ -172,148 +171,38 @@
       <article class="docs-content">
         <h1>Getting Started</h1>
         <p>
-          Set up and run the Booltools SEO Crawler locally in a few minutes.
+          Run Google Console SEO &amp; GEO with Docker in a minute. One image
+          (<code>linux/amd64</code>, <code>linux/arm64</code>) contains the web
+          UI, the API and an HTTPS-capable web server.
         </p>
 
-        <h2>Prerequisites</h2>
-        <ul>
-          <li><strong>Go</strong> 1.21 or later</li>
-          <li><strong>Node.js</strong> 22 or later (for the frontend)</li>
-          <li><strong>npm</strong> (comes with Node.js)</li>
-        </ul>
+        <h2>Quick start</h2>
+        <pre><code>docker run -d --name google-console-seo-geo -p 9911:9911 \
+  -v seo-geo-data:/app/data --restart unless-stopped \
+  monzal/google-console-seo-geo</code></pre>
+        <p>Open <code>http://localhost:9911</code> and enter a domain.</p>
 
-        <h2>Installation</h2>
-
-        <h3>1. Clone the repository</h3>
+        <h2>Docker Compose and configuration</h2>
         <pre><code>git clone https://github.com/henosch/google-console-seo-geo.git
-cd booltools-seo-crawler</code></pre>
-
-        <h3>2. Install Go dependencies</h3>
-        <pre><code>go mod tidy</code></pre>
-
-        <h3>3. Install frontend dependencies</h3>
-        <pre><code>cd web
-npm install
-cd ..</code></pre>
-
-        <h2>Running in Development</h2>
-
-        <h3>Start the backend</h3>
-        <pre><code>make dev
-# or: go run ./cmd/server</code></pre>
-        <p>The API server starts at <code>http://localhost:8080</code>.</p>
-
-        <h3>Start the frontend</h3>
-        <pre><code>cd web
-npm run dev</code></pre>
+cd google-console-seo-geo
+cp config/default.env config/custom.env
+ln -s config/custom.env .env
+docker compose up -d</code></pre>
         <p>
-          The web interface is available at <code>http://localhost:4321</code>.
+          <code>config/default.env</code> lists every setting with an
+          explanation; your changes go into <code>config/custom.env</code>. A
+          restart applies them. <code>./install.sh</code> writes the file for
+          you: the container alone (HTTP, or HTTPS with Let's Encrypt or an
+          existing certbot certificate) or behind Caddy or Apache.
         </p>
 
-        <h2>Building for Production</h2>
-
-        <h3>Build the backend</h3>
-        <pre><code>make build
-# Binary output: bin/booltools-seo-crawler</code></pre>
-
-        <h3>Build the SDK CLI</h3>
-        <pre><code>make build-sdk
-# Binary output: bin/seo-crawler</code></pre>
-
-        <h3>Build the frontend</h3>
-        <pre><code>cd web
-npm run build</code></pre>
-
-        <h2>Docker Deployment</h2>
-        <pre><code>docker compose up --build</code></pre>
+        <h2>Update</h2>
+        <pre><code>docker compose pull &amp;&amp; docker compose up -d</code></pre>
         <p>
-          The app will be available at <code>http://localhost:4321</code> with
-          the API at <code>http://localhost:8080</code>.
+          Every release is a Docker tag, for example
+          <code>monzal/google-console-seo-geo:1.0.0</code>. The running version
+          is shown in the footer and in <code>/api/health</code>.
         </p>
-
-        <h2>Running Tests</h2>
-        <pre><code>make test
-# or: go test ./... -v -count=1</code></pre>
-
-        <h2>Development Commands</h2>
-        <table>
-          <thead>
-            <tr>
-              <th>Command</th>
-              <th>Description</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td><code>make build</code></td>
-              <td>Build backend binary</td>
-            </tr>
-            <tr>
-              <td><code>make build-sdk</code></td>
-              <td>Build SDK CLI</td>
-            </tr>
-            <tr>
-              <td><code>make build-all</code></td>
-              <td>Build both</td>
-            </tr>
-            <tr>
-              <td><code>make dev</code></td>
-              <td>Run backend (dev mode)</td>
-            </tr>
-            <tr>
-              <td><code>make test</code></td>
-              <td>Run all tests</td>
-            </tr>
-            <tr>
-              <td><code>make lint</code></td>
-              <td>Run go vet</td>
-            </tr>
-            <tr>
-              <td><code>make tidy</code></td>
-              <td>Run go mod tidy</td>
-            </tr>
-            <tr>
-              <td><code>make web-dev</code></td>
-              <td>Start frontend dev server</td>
-            </tr>
-            <tr>
-              <td><code>make web-build</code></td>
-              <td>Build frontend for production</td>
-            </tr>
-            <tr>
-              <td><code>make clean</code></td>
-              <td>Remove build artifacts</td>
-            </tr>
-          </tbody>
-        </table>
-
-        <blockquote>
-          <p>
-            <strong>Windows:</strong> install Make with
-            <code>winget install GnuWin32.Make</code>
-          </p>
-        </blockquote>
-
-        <h2>Troubleshooting</h2>
-        <dl>
-          <dt>Port 8080 already in use</dt>
-          <dd>
-            Another process is using port 8080. Stop it or set the
-            <code>PORT</code> environment variable to use a different port.
-          </dd>
-          <dt>Node.js version error during frontend build</dt>
-          <dd>
-            Astro requires Node.js 22 or later. Run
-            <code>node --version</code> to check and update if needed using
-            <code>nvm install 22</code>.
-          </dd>
-          <dt>Go module download fails</dt>
-          <dd>
-            Ensure you have internet access and Go 1.21+ installed. Run
-            <code>go version</code> to verify. If behind a proxy, set
-            <code>GOPROXY</code> appropriately.
-          </dd>
-        </dl>
 
         <h2>What You'll See</h2>
         <p>
@@ -353,12 +242,11 @@ npm run build</code></pre>
 
         <h2>Next Steps</h2>
         <p>
-          Once running, try analyzing <code>localhost:4321</code> from the web
-          interface to audit the crawler's own frontend. Then explore the
-          <a href="sdk.html">CI/CD SDK documentation</a> to integrate SEO checks
+          Then explore the
+          <a href="sdk.html">CI/CD CLI documentation</a> to integrate SEO checks
           into your deployment pipeline, or browse the
           <a href="rules.html">Rules Reference</a> to understand what each of
-          the 130+ rules checks.
+          the 187 rules checks.
         </p>
       </article>
     </div>
@@ -375,11 +263,11 @@ npm run build</code></pre>
       <p>
         Copyright &copy; 2026
         <a
-          href="https://github.com/booltools"
+          href="https://github.com/henosch"
           target="_blank"
           rel="noopener noreferrer"
           style="color: #818cf8; text-decoration: none"
-          >Booltools</a
+          >henosch@github</a
         >
         &bull; MIT License
       </p>

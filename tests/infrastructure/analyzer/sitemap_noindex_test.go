@@ -6,10 +6,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/booltools/booltools-seo-crawler/internal/domain/valueobject"
-	"github.com/booltools/booltools-seo-crawler/internal/infrastructure/analyzer/rules/structured_data"
-	"github.com/booltools/booltools-seo-crawler/internal/infrastructure/analyzer/rules/technical"
-	"github.com/booltools/booltools-seo-crawler/internal/infrastructure/crawler"
+	"github.com/henosch/google-console-seo-geo/internal/domain/valueobject"
+	"github.com/henosch/google-console-seo-geo/internal/infrastructure/analyzer/rules/structured_data"
+	"github.com/henosch/google-console-seo-geo/internal/infrastructure/analyzer/rules/technical"
+	"github.com/henosch/google-console-seo-geo/internal/infrastructure/crawler"
 )
 
 func TestSitemapChecker_NoindexURLs(t *testing.T) {

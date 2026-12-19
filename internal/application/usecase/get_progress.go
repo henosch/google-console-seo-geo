@@ -1,7 +1,7 @@
 package usecase
 
 import (
-	"github.com/booltools/booltools-seo-crawler/internal/infrastructure/queue"
+	"github.com/henosch/google-console-seo-geo/internal/infrastructure/queue"
 )
 
 type GetProgressUseCase struct {

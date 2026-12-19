@@ -1,4 +1,5 @@
 ---
+import { siteUrl } from '../lib/runtime';
 import { withBase } from '../lib/base';
 interface RuleNavItem {
   href: string;
@@ -29,7 +30,7 @@ const sections = [
   { href: withBase('/docs'), label: 'Overview', key: 'overview' },
   { href: withBase('/docs/getting-started'), label: 'Getting Started', key: 'getting-started' },
   { href: withBase('/docs/web-ui'), label: 'Web UI Guide', key: 'web-ui' },
-  { href: withBase('/docs/sdk'), label: 'CI/CD SDK', key: 'sdk' },
+  { href: withBase('/docs/sdk'), label: 'CI/CD CLI', key: 'sdk' },
   { href: withBase('/docs/rules'), label: 'Rules Reference', key: 'rules' },
   { href: withBase('/docs/presets'), label: 'Rule Presets', key: 'presets' },
   { href: withBase('/docs/localhost'), label: 'Localhost Crawling', key: 'localhost' },
@@ -39,7 +40,7 @@ const sections = [
 const isRulesSection = activeSection?.startsWith('rules');
 const activeCategoryKey = activeSection?.replace('rules-', '') || '';
 
-const siteUrl = import.meta.env.SITE || 'https://seo-crawler.example.com';
+
 const pageUrl = new URL(Astro.url.pathname, siteUrl).href;
 const breadcrumbItems = [
   { name: "Home", url: new URL(import.meta.env.BASE_URL || '/', siteUrl).href },
@@ -58,7 +59,7 @@ if (activeSection && activeSection !== 'overview') {
       "name": title,
       "url": pageUrl,
       "dateModified": "2026-06-22",
-      "isPartOf": { "@type": "WebSite", "name": "Booltools SEO Crawler", "url": new URL(import.meta.env.BASE_URL || '/', siteUrl).href }
+      "isPartOf": { "@type": "WebSite", "name": "Google Console SEO & GEO", "url": new URL(import.meta.env.BASE_URL || '/', siteUrl).href }
     },
     {
       "@context": "https://schema.org",

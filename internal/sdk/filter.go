@@ -1,7 +1,7 @@
 package sdk
 
 import (
-	"github.com/booltools/booltools-seo-crawler/internal/domain/valueobject"
+	"github.com/henosch/google-console-seo-geo/internal/domain/valueobject"
 )
 
 func FilterRules(rules []valueobject.AuditRule, ignore []string, only []string) []valueobject.AuditRule {

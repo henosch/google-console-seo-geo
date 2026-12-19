@@ -5,9 +5,9 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/booltools/booltools-seo-crawler/internal/application/dto"
-	"github.com/booltools/booltools-seo-crawler/internal/domain/repository"
-	"github.com/booltools/booltools-seo-crawler/internal/domain/valueobject"
+	"github.com/henosch/google-console-seo-geo/internal/application/dto"
+	"github.com/henosch/google-console-seo-geo/internal/domain/repository"
+	"github.com/henosch/google-console-seo-geo/internal/domain/valueobject"
 )
 
 type GetReportUseCase struct {

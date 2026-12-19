@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/booltools/booltools-seo-crawler/internal/infrastructure/pagespeed"
+	"github.com/henosch/google-console-seo-geo/internal/infrastructure/pagespeed"
 )
 
 const fieldResponse = `{

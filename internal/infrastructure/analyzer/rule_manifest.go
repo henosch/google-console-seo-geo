@@ -1,12 +1,12 @@
 package analyzer
 
-import "github.com/booltools/booltools-seo-crawler/internal/domain/valueobject"
+import "github.com/henosch/google-console-seo-geo/internal/domain/valueobject"
 
 type RuleInfo struct {
-	Key      string              `json:"key"`
+	Key      string               `json:"key"`
 	Category valueobject.Category `json:"category"`
-	Label    string              `json:"label"`
-	Severity string              `json:"severity"`
+	Label    string               `json:"label"`
+	Severity string               `json:"severity"`
 	// Basis: "google", "rule_of_thumb" or "ai" (see valueobject.BasisOf).
 	Basis valueobject.RuleBasis `json:"basis"`
 }

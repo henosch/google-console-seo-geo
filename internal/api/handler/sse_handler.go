@@ -8,7 +8,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
-	"github.com/booltools/booltools-seo-crawler/internal/application/usecase"
+	"github.com/henosch/google-console-seo-geo/internal/application/usecase"
 )
 
 type SSEHandler struct {
