@@ -311,50 +311,117 @@ seo-crawler \
 seo-crawler --mode=static --dir=./dist
 ```
 
-### Multiple Servers
+### Configuration file
 
-When your app has separate frontend and backend, start both and wait for all:
+Instead of typing the options every time, put them into a file named `.seo-crawler.yml` in the root folder of **your** project. Then run `seo-crawler` there without any options. Options on the command line win over the file.
+
+**Example 1: folder with finished HTML files** (no server needed)
+
+```yaml
+# .seo-crawler.yml
+mode: static
+dir: ./dist          # folder with your built HTML files
+fail_on: high
+```
+
+**Example 2: website that is already online**
 
 ```yaml
 # .seo-crawler.yml
 mode: full
-url: http://localhost:3000
-start_cmd:
-  - "go run ./cmd/server"
-  - "cd web && npm run dev"
-wait_for:
-  - http://localhost:8080/api/health
+url: https://example.com
+max_pages: 50        # 0 = no limit
+fail_on: high
+ignore:              # rules to skip
+  - bing_webmaster_verification
+exclude_urls:        # pages to skip
+  - /admin/*
+output: seo-report.json   # also write a JSON report
+```
+
+**Example 3: project with one dev server**
+
+```yaml
+# .seo-crawler.yml
+mode: full
+url: http://localhost:3000        # the address your dev server prints
+start_cmd: "npm run dev"          # how you start it
+wait_for: http://localhost:3000   # scan starts when this address answers
+wait_timeout: 60s
+fail_on: high
+```
+
+### Multiple Servers
+
+For projects where the website needs a second server, for example an API. Assume this layout:
+
+```text
+my-project/
+├── .seo-crawler.yml
+├── backend/     started with "npm start",   runs on port 8080
+└── frontend/    started with "npm run dev", runs on port 3000
+```
+
+```yaml
+# .seo-crawler.yml
+mode: full
+url: http://localhost:3000              # the website to scan (frontend)
+start_cmd:                              # both are started, in this order
+  - "cd backend && npm start"
+  - "cd frontend && npm run dev"
+wait_for:                               # the scan starts when both answer
+  - http://localhost:8080/health        # any backend URL that answers
   - http://localhost:3000
 wait_timeout: 90s
 fail_on: high
 ```
 
-Or via CLI: `--start-cmd="cmd1,cmd2" --wait-for="url1,url2"`
-
-### Configuration
-
-Create `.seo-crawler.yml` in your project root:
-
-```yaml
-mode: full
-url: http://localhost:3000
-start_cmd: "npm run dev"
-wait_for: http://localhost:3000
-wait_timeout: 60s
-fail_on: high
-format: text
-ignore:
-  - uses_https
-  - hsts_header
-# exclude_urls:
-#   - /admin/*
-#   - /api/*
-# only_urls:
-#   - /marketplace/*
-#   - /blog/*
+```bash
+cd my-project
+seo-crawler
 ```
 
+The same without a file, commands and URLs separated by commas:
+
+```bash
+seo-crawler --mode=full --url=http://localhost:3000 \
+  --start-cmd="cd backend && npm start,cd frontend && npm run dev" \
+  --wait-for="http://localhost:8080/health,http://localhost:3000" \
+  --wait-timeout=90s
+```
+
+If a dev server keeps running after the scan, stop it yourself before the next run.
+
 ### GitHub Actions
+
+GitHub can run the audit automatically. Create the file `.github/workflows/seo.yml` in **your** repository with one of these examples, commit and push it. The result is in the **Actions** tab of the repository; the job turns red when issues at or above `fail-on` are found.
+
+**Example 1: check your live website every Monday**
+
+No project code needed, only change the URL.
+
+```yaml
+name: SEO Audit
+on:
+  schedule:
+    - cron: "0 6 * * 1"   # Mondays, 06:00 UTC
+  workflow_dispatch:      # adds a "Run workflow" button
+
+jobs:
+  seo:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: henosch/google-console-seo-geo@v1
+        with:
+          mode: full
+          url: https://example.com
+          max-pages: "50"
+          fail-on: high
+```
+
+**Example 2: static site, check every pull request**
+
+For Astro, Vite, Hugo and others that build HTML files into a folder. Plain HTML in the repository: remove the Node.js and `npm` steps and set `dir` to your folder.
 
 ```yaml
 name: SEO Audit
@@ -369,26 +436,62 @@ jobs:
         with:
           node-version: "22"
       - run: npm ci
+      - run: npm run build
 
-      - name: Run SEO audit
-        uses: henosch/google-console-seo-geo@v1
+      - uses: henosch/google-console-seo-geo@v1
         with:
-          mode: full
-          url: http://localhost:3000
-          start-cmd: "npm run dev"
-          wait-for: http://localhost:3000
+          mode: static
+          dir: ./dist        # the folder your build writes to
           fail-on: high
 ```
 
-For static HTML sites (no server needed):
+**Example 3: frontend and backend, with a report to download**
+
+Start the servers in their own steps (the `&` keeps them running), then scan. Uses the layout from [Multiple Servers](#multiple-servers); with only one server, remove the backend step and its `curl` line.
 
 ```yaml
-- name: Run SEO audit
-  uses: henosch/google-console-seo-geo@v1
-  with:
-    mode: static
-    dir: ./dist
-    fail-on: high
+name: SEO Audit
+on: [pull_request]
+
+jobs:
+  seo:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Start backend
+        working-directory: backend
+        run: |
+          npm ci
+          npm start &
+
+      - name: Start frontend
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run dev &
+
+      - name: Wait until both answer
+        run: |
+          timeout 90 bash -c 'until curl -fs http://localhost:8080/health >/dev/null; do sleep 1; done'
+          timeout 90 bash -c 'until curl -fs http://localhost:3000 >/dev/null; do sleep 1; done'
+
+      - uses: henosch/google-console-seo-geo@v1
+        with:
+          mode: full
+          url: http://localhost:3000
+          fail-on: high
+          output: seo-report.json
+
+      - name: Upload report
+        if: always()         # also when the audit failed
+        uses: actions/upload-artifact@v4
+        with:
+          name: seo-report
+          path: seo-report.json
 ```
 
 ### CLI Flags
