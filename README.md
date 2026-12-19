@@ -69,7 +69,7 @@ It sets up the container alone (plain HTTP, HTTPS with Let's Encrypt, or an exis
 docker compose pull && docker compose up -d
 ```
 
-Reports are kept in the data volume. Every release is a Docker tag (`monzal/google-console-seo-geo:1.0.0`); `latest` follows the newest release. See the [changelog](CHANGELOG.md); the running version is shown in the footer and in `/api/health`.
+Reports are kept in the data volume. Every release is a Docker tag (`monzal/google-console-seo-geo:1.0.1`); `latest` follows the newest release. See the [changelog](CHANGELOG.md); the running version is shown in the footer and in `/api/health`.
 
 ## Configuration
 
@@ -200,6 +200,18 @@ Set a free API key from the Google Cloud console ("PageSpeed Insights API") as `
 
 <p align="center">
   <img src="web/public/screenshots/report.png" alt="Audit report" width="760" />
+</p>
+
+### Light theme
+
+Switch with the sun/moon button in the header.
+
+<p align="center">
+  <img src="web/public/screenshots/home-light.png" alt="Start page in the light theme" width="760" />
+</p>
+
+<p align="center">
+  <img src="web/public/screenshots/report-light.png" alt="Audit report in the light theme" width="760" />
 </p>
 
 ### Documentation
