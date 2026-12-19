@@ -12,6 +12,10 @@ services:
       - "127.0.0.1:14321:4321"
     volumes:
       - app-data:/app/data
+    # Optional local settings (PageSpeed API key ...), see seo-crawler.env.example
+    env_file:
+      - path: ./seo-crawler.env
+        required: false
     environment:
       - PORT=8080
       - ALLOWED_ORIGINS=${ALLOWED_ORIGINS:-*}

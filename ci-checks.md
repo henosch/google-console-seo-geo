@@ -47,6 +47,8 @@ These checks analyze the raw HTML output and can run against built files locally
 |---|---|---|
 | `mobile_viewport` | Viewport meta tag exists | Critical |
 | `mobile_viewport_config` | Viewport uses `width=device-width, initial-scale=1` | Medium |
+| `mobile_zoom_allowed` | Viewport does not disable zoom | Low |
+| `mobile_font_size` | No base font size below 12px (inline styles; linked stylesheets when reachable) | Low |
 
 ### Structured Data
 
@@ -176,6 +178,8 @@ These checks need HTTP access to the running site and cannot run on static HTML 
 | `sitemap_broken_urls` | No broken URLs in sitemap | High |
 | `sitemap_redirect_urls` | No redirect URLs in sitemap | Medium |
 | `sitemap_robots_conflict` | No robots.txt/sitemap conflicts | High |
+| `sitemap_noindex_urls` | Sitemap URLs are not marked noindex | High |
+| `soft_404` | Missing pages return 404, not 200 | High |
 | `redirect_chains` | No multi-hop redirect chains | Medium |
 | `temporary_redirects` | No unnecessary 302/307 redirects | Low |
 | `crawl_depth` | Pages are reachable within reasonable depth | Medium |
@@ -187,6 +191,8 @@ These checks need HTTP access to the running site and cannot run on static HTML 
 | `ttfb` | Server response time (TTFB) is fast | High |
 | `compression` | Response uses gzip/brotli compression | Medium |
 | `cache_headers` | Cache-Control headers are set | Low |
+| `cwv_lcp`, `cwv_inp`, `cwv_cls` | Core Web Vitals via PageSpeed Insights (needs `PAGESPEED_API_KEY`, public URL) | High/Medium |
+| `mobile_tap_targets` | Touch targets large enough (PageSpeed Insights) | Low |
 
 ### Security (Runtime)
 

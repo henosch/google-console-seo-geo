@@ -49,7 +49,9 @@ func (c *JsonLdChecker) Check(page crawler.PageData) []valueobject.AuditRule {
 
 		var blockTypes []string
 		extractTypes(raw, &blockTypes)
-		typesPerBlock = append(typesPerBlock, blockTypes)
+		// Duplicates are judged on top-level items only: an Organization as
+		// publisher inside a WebSite is not a second Organization item.
+		typesPerBlock = append(typesPerBlock, topLevelTypes(raw))
 		schemaTypes = append(schemaTypes, blockTypes...)
 	})
 
@@ -151,6 +153,42 @@ func extractTypes(raw interface{}, schemaTypes *[]string) {
 			extractTypes(item, schemaTypes)
 		}
 	}
+}
+
+// topLevelTypes returns the @type values of the root item(s) of a JSON-LD
+// block: the object itself, the items of a root array, or the @graph members.
+func topLevelTypes(raw interface{}) []string {
+	var types []string
+	addTypes := func(item interface{}) {
+		object, ok := item.(map[string]interface{})
+		if !ok {
+			return
+		}
+		switch schemaType := object["@type"].(type) {
+		case string:
+			types = append(types, schemaType)
+		case []interface{}:
+			for _, entry := range schemaType {
+				if typeStr, ok := entry.(string); ok {
+					types = append(types, typeStr)
+				}
+			}
+		}
+	}
+	switch value := raw.(type) {
+	case []interface{}:
+		for _, item := range value {
+			addTypes(item)
+		}
+	case map[string]interface{}:
+		if graph, ok := value["@graph"].([]interface{}); ok {
+			for _, item := range graph {
+				addTypes(item)
+			}
+		}
+		addTypes(value)
+	}
+	return types
 }
 
 func containsType(types []string, target string) bool {

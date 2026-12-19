@@ -70,8 +70,8 @@ Start / check
       pkill -f "astro dev"
 
 Repository
-  Fork: https://github.com/iDreamJ/booltools-seo-crawler (remote "fork")
-  Upstream: https://github.com/booltools/booltools-seo-crawler (remote "origin")
+  Repository: https://github.com/henosch/google-console-seo-geo (remote "origin")
+  Inspired by: https://github.com/booltools/booltools-seo-crawler
 
 
 [DE] DEUTSCH
@@ -145,5 +145,5 @@ Starten / prüfen
       pkill -f "astro dev"
 
 Repository
-  Fork: https://github.com/iDreamJ/booltools-seo-crawler (Remote "fork")
-  Original: https://github.com/booltools/booltools-seo-crawler (Remote "origin")
+  Repository: https://github.com/henosch/google-console-seo-geo (Remote "origin")
+  Inspiriert von: https://github.com/booltools/booltools-seo-crawler

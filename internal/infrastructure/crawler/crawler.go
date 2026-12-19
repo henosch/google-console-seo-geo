@@ -13,6 +13,7 @@ import (
 
 	"github.com/PuerkitoBio/goquery"
 	"github.com/booltools/booltools-seo-crawler/internal/domain/valueobject"
+	"github.com/booltools/booltools-seo-crawler/internal/infrastructure/pagespeed"
 	"github.com/gocolly/colly/v2"
 )
 
@@ -76,6 +77,14 @@ type CrawlResult struct {
 	// Progress, if set, receives work units during the site-level analysis.
 	Progress       *WorkProgress
 	AgentReadiness AgentReadinessData
+	// CanonicalVariants maps URLs that differ from their canonical only by the
+	// query string (e.g. contact.php?lang=de&reload=1 -> contact.php) to that
+	// canonical. They are not audited as pages of their own.
+	CanonicalVariants map[string]string
+	// PageSpeed, if set, is used by the Core Web Vitals checker (PageSpeed
+	// Insights API). Nil when no API key is configured or the daily budget
+	// for this client is used up.
+	PageSpeed *pagespeed.Client
 }
 
 type SiteCrawler struct{}
@@ -180,6 +189,20 @@ func (sc *SiteCrawler) Crawl(targetDomain string, options CrawlOptions, onPage O
 			ContentType:   contentType,
 		}
 
+		// A query-string variant whose canonical is the same path (language
+		// switch, tracking or reload parameters) is the same page for search
+		// engines: follow its links, crawl the canonical, but don't audit it.
+		if canonical := QueryVariantCanonical(document, response.Request.URL); canonical != "" {
+			mutex.Lock()
+			if result.CanonicalVariants == nil {
+				result.CanonicalVariants = map[string]string{}
+			}
+			result.CanonicalVariants[response.Request.URL.String()] = canonical
+			mutex.Unlock()
+			response.Request.Visit(canonical)
+			return
+		}
+
 		pageData.IsNoindex = detectNoindex(document, response.Headers)
 		pageData.IsDevMode = detectDevMode(string(response.Body))
 
@@ -204,14 +227,18 @@ func (sc *SiteCrawler) Crawl(targetDomain string, options CrawlOptions, onPage O
 	})
 
 	collector.OnHTML("a[href]", func(element *colly.HTMLElement) {
-		link := element.Attr("href")
-		element.Request.Visit(link)
+		link := element.Request.AbsoluteURL(element.Attr("href"))
+		if link == "" {
+			return
+		}
+		// /dir/index.html serves the same document as /dir/: crawl it once.
+		element.Request.Visit(DirectoryIndexURL(link))
 	})
 
 	fetchSiteFiles(targetDomain, result)
 	fetchAgentReadinessFiles(targetDomain, result)
 
-	visitError := collector.Visit(targetDomain)
+	visitError := collector.Visit(DirectoryIndexURL(targetDomain))
 	if visitError != nil {
 		log.Printf("[crawler] initial visit to %s failed: %v", targetDomain, visitError)
 		if parsedURL.Scheme == "https" {
@@ -235,7 +262,7 @@ func (sc *SiteCrawler) Crawl(targetDomain string, options CrawlOptions, onPage O
 		sitemapURLs = rewriteURLsToBase(sitemapURLs, result.BaseURL)
 	}
 	for _, sitemapURL := range sitemapURLs {
-		collector.Visit(sitemapURL)
+		collector.Visit(DirectoryIndexURL(sitemapURL))
 	}
 	if len(sitemapURLs) > 0 {
 		log.Printf("[crawler] seeded %d URLs from sitemap", len(sitemapURLs))

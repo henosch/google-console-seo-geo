@@ -100,10 +100,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Run SEO audit on landing page
-        uses: booltools/booltools-seo-crawler@v0
+      - uses: actions/setup-go@v5
         with:
-          mode: static
-          dir: ./landing
-          fail-on: high
-          ignore: uses_https,hsts_header,http_status_ok,ttfb,compression,page_size,crawl_depth,security_xcto,security_xfo,security_csp,security_referrer,security_permissions,security_server_disclosure
+          go-version-file: go.mod
+          cache: true
+
+      - name: Run SEO audit on landing page
+        run: >-
+          go run ./cmd/seo-crawler --mode=static --dir=./landing --fail-on=high
+          --ignore=uses_https,hsts_header,http_status_ok,ttfb,compression,page_size,crawl_depth,security_xcto,security_xfo,security_csp,security_referrer,security_permissions,security_server_disclosure

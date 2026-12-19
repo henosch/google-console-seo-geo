@@ -1,20 +1,22 @@
 package api
 
 import (
+	"github.com/booltools/booltools-seo-crawler/internal/infrastructure/pagespeed"
 	"net/http"
 	"time"
 
-	"github.com/go-chi/chi/v5"
-	chimiddleware "github.com/go-chi/chi/v5/middleware"
 	"github.com/booltools/booltools-seo-crawler/internal/api/handler"
 	"github.com/booltools/booltools-seo-crawler/internal/api/middleware"
 	"github.com/booltools/booltools-seo-crawler/internal/application/usecase"
+	"github.com/go-chi/chi/v5"
+	chimiddleware "github.com/go-chi/chi/v5/middleware"
 )
 
 func NewRouter(
 	startCrawl *usecase.StartCrawlUseCase,
 	getReport *usecase.GetReportUseCase,
 	getProgress *usecase.GetProgressUseCase,
+	pageSpeedGate ...*pagespeed.Gate,
 ) http.Handler {
 	router := chi.NewRouter()
 
@@ -29,6 +31,9 @@ func NewRouter(
 	router.Use(middleware.TimeoutMiddleware(60 * time.Second))
 
 	crawlHandler := handler.NewCrawlHandler(startCrawl)
+	if len(pageSpeedGate) > 0 {
+		crawlHandler.WithPageSpeedGate(pageSpeedGate[0])
+	}
 	reportHandler := handler.NewReportHandler(getReport)
 	sseHandler := handler.NewSSEHandler(getProgress)
 	exportHandler := handler.NewExportHandler(getReport)

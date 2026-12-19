@@ -10,10 +10,10 @@ interface Props {
 const { title, description, canonicalUrl, ogImage } = Astro.props;
 
 const siteUrl = import.meta.env.SITE || 'https://seo-crawler.example.com';
-const defaultDescription = 'Free open-source SEO and GEO audit tool. Analyze any domain for 200+ checks including AI search readiness, technical SEO, performance, and more.';
+const defaultDescription = 'Free open-source SEO and GEO audit tool. Analyze any domain with 187 checks: Google Search Console issues, Core Web Vitals, AI search readiness, technical SEO, performance, and more.';
 const metaDescription = description || defaultDescription;
 const canonical = canonicalUrl || new URL(Astro.url.pathname, siteUrl).href;
-const ogImg = ogImage || `https://raw.githubusercontent.com/booltools/booltools-seo-crawler/master/web/public/screenshots/home.png`;
+const ogImg = ogImage || `https://raw.githubusercontent.com/henosch/google-console-seo-geo/master/web/public/screenshots/home.png`;
 ---
 
 <!doctype html>
@@ -31,17 +31,16 @@ const ogImg = ogImage || `https://raw.githubusercontent.com/booltools/booltools-
     <meta property="og:image" content={ogImg} />
     <meta property="og:url" content={canonical} />
     <meta property="og:type" content="website" />
-    <meta property="og:site_name" content="Booltools Seo Crawler" />
+    <meta property="og:site_name" content="Google Console SEO &amp; GEO" />
     <meta property="og:locale" content="en_US" />
 
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:site" content="@booltools" />
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={metaDescription} />
     <meta name="twitter:image" content={ogImg} />
 
-    <meta name="author" content="Booltools" />
-    <link rel="copyright" href="https://github.com/booltools/booltools-seo-crawler/blob/master/LICENSE" />
+    <meta name="author" content="henosch@github" />
+    <link rel="copyright" href="https://github.com/henosch/google-console-seo-geo/blob/master/LICENSE" />
 
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -64,9 +63,9 @@ const ogImg = ogImage || `https://raw.githubusercontent.com/booltools/booltools-
         "priceCurrency": "USD"
       },
       "creator": {
-        "@type": "Organization",
-        "name": "Booltools Seo Crawler",
-        "url": siteUrl
+        "@type": "Person",
+        "name": "henosch",
+        "url": "https://github.com/henosch"
       }
     })} />
   </head>
@@ -83,7 +82,7 @@ const ogImg = ogImage || `https://raw.githubusercontent.com/booltools/booltools-
         </a>
         <div class="nav-links">
         <a href={withBase('/docs')} class="nav-link nav-link-text">Docs</a>
-        <a href="https://github.com/booltools/booltools-seo-crawler" target="_blank" rel="noopener noreferrer" class="nav-link" aria-label="View source on GitHub">
+        <a href="https://github.com/henosch/google-console-seo-geo" target="_blank" rel="noopener noreferrer" class="nav-link" aria-label="View source on GitHub">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
         </a>
         </div>
@@ -93,7 +92,7 @@ const ogImg = ogImage || `https://raw.githubusercontent.com/booltools/booltools-
       <slot />
     </main>
     <footer role="contentinfo">
-      <p>&copy; {new Date().getFullYear()} Booltools Seo Crawler &mdash; Built with Go &amp; Astro &mdash; Open Source</p>
+      <p>&copy; {new Date().getFullYear()} <a href="https://github.com/henosch" target="_blank" rel="noopener noreferrer">henosch@github</a> &mdash; <a href="https://github.com/henosch/google-console-seo-geo" target="_blank" rel="noopener noreferrer">google-console-seo-geo</a> &mdash; Open Source (MIT), inspired by <a href="https://github.com/booltools/booltools-seo-crawler" target="_blank" rel="noopener noreferrer">booltools-seo-crawler</a></p>
     </footer>
   </body>
 </html>
@@ -231,6 +230,9 @@ const ogImg = ogImage || `https://raw.githubusercontent.com/booltools/booltools-
     padding: 2rem 1.5rem;
     width: 100%;
   }
+
+  footer a { color: var(--text-secondary); text-decoration: none; }
+  footer a:hover { color: var(--text); text-decoration: underline; }
 
   footer {
     border-top: 1px solid var(--border-subtle);

@@ -6,12 +6,12 @@ package ads
 
 import (
 	"fmt"
-	"net/url"
 	"regexp"
 	"sort"
 	"strings"
 
 	"github.com/booltools/booltools-seo-crawler/internal/domain/valueobject"
+	"github.com/booltools/booltools-seo-crawler/internal/infrastructure/analyzer/rules/eeat"
 	"github.com/booltools/booltools-seo-crawler/internal/infrastructure/crawler"
 )
 
@@ -53,8 +53,6 @@ var cmpSignatures = map[string]string{
 	"cmp.inmobi.com":                    "InMobi Choice",
 }
 
-var privacyPathPattern = regexp.MustCompile(`(?i)(privacy|datenschutz|privacidad|confidentialite|privacybeleid|gdpr|dsgvo)`)
-
 type AdsChecker struct{}
 
 type adsTxtRecord struct {
@@ -89,7 +87,8 @@ func detectAdCode(result crawler.CrawlResult) (bool, []string, []crawler.PageDat
 	ids := map[string]bool{}
 	var adPages []crawler.PageData
 	for _, page := range result.Pages {
-		html := strings.ToLower(page.HTML)
+		pageHTML := crawler.WithoutCodeSamples(page.HTML)
+		html := strings.ToLower(pageHTML)
 		found := false
 		for _, signature := range adCodeSignatures {
 			if strings.Contains(html, signature) {
@@ -101,7 +100,7 @@ func detectAdCode(result crawler.CrawlResult) (bool, []string, []crawler.PageDat
 			continue
 		}
 		adPages = append(adPages, page)
-		for _, match := range publisherIDPattern.FindAllStringSubmatch(page.HTML, -1) {
+		for _, match := range publisherIDPattern.FindAllStringSubmatch(pageHTML, -1) {
 			ids["pub-"+match[1]] = true
 		}
 	}
@@ -257,7 +256,7 @@ func checkConsentPlatform(usesAds bool, result crawler.CrawlResult, adPages []cr
 	}
 	var names []string
 	for _, page := range append(adPages, result.Pages...) {
-		if names = DetectConsentPlatforms(page.HTML); len(names) > 0 {
+		if names = DetectConsentPlatforms(crawler.WithoutCodeSamples(page.HTML)); len(names) > 0 {
 			break
 		}
 	}
@@ -305,14 +304,7 @@ func checkPrivacyPolicy(usesAds bool, result crawler.CrawlResult) valueobject.Au
 		rule.Skip("No ad code detected")
 		return rule
 	}
-	var privacyPage *crawler.PageData
-	for index := range result.Pages {
-		parsed, err := url.Parse(result.Pages[index].URL)
-		if err == nil && privacyPathPattern.MatchString(parsed.Path) {
-			privacyPage = &result.Pages[index]
-			break
-		}
-	}
+	privacyPage, _ := eeat.FindPrivacyPolicyPage(result.Pages)
 	if privacyPage == nil {
 		rule.Warn(
 			"No privacy policy page found among the crawled pages",

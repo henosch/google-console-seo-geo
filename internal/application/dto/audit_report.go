@@ -9,6 +9,21 @@ type AuditReport struct {
 	IssuesBySeverity    map[string][]IssueItem       `json:"issuesBySeverity"`
 	LinksToChange       []LinkChange                 `json:"linksToChange"`
 	Summary             ReportSummary                `json:"summary"`
+	// CoreWebVitals is always set: Measured tells whether PageSpeed Insights
+	// ran for this crawl; Metrics includes passing values.
+	CoreWebVitals CoreWebVitals `json:"coreWebVitals"`
+}
+
+type CoreWebVitals struct {
+	Measured bool               `json:"measured"`
+	Metrics  []CoreWebVitalItem `json:"metrics"`
+}
+
+type CoreWebVitalItem struct {
+	Key     string `json:"key"`
+	Result  string `json:"result"`
+	Message string `json:"message"`
+	Details string `json:"details,omitempty"`
 }
 
 type ScoreDetail struct {
@@ -68,6 +83,9 @@ type IssueItem struct {
 	Recommendation string `json:"recommendation"`
 	AffectedURL    string `json:"affectedUrl,omitempty"`
 	Details        string `json:"details,omitempty"`
+	Basis          string `json:"basis"`
+	BasisLabel     string `json:"basisLabel"`
+	SearchConsole  string `json:"searchConsole,omitempty"`
 }
 
 type LinkChange struct {
@@ -80,6 +98,9 @@ type ChangeItem struct {
 	Severity       string `json:"severity"`
 	Issue          string `json:"issue"`
 	Recommendation string `json:"recommendation"`
+	Basis          string `json:"basis"`
+	BasisLabel     string `json:"basisLabel"`
+	SearchConsole  string `json:"searchConsole,omitempty"`
 }
 
 type ReportSummary struct {

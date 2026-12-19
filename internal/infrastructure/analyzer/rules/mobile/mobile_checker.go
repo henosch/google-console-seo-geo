@@ -40,6 +40,8 @@ func (c *MobileChecker) Check(page crawler.PageData) []valueobject.AuditRule {
 			viewportConfigRule.Pass("Viewport is properly configured for mobile")
 		}
 		rules = append(rules, viewportConfigRule)
+
+		rules = append(rules, zoomRule(page.URL, viewport))
 	}
 
 	return rules

@@ -55,3 +55,9 @@ install.local.env
 
 # Hermes agent artifacts
 hermes*
+
+# Local secrets / per-host settings (PageSpeed API key)
+seo-crawler.env
+
+# Local assistant notes, not part of the repository
+CLAUDE.md

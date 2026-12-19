@@ -2,10 +2,13 @@ package crawler
 
 import (
 	"crypto/tls"
+	"errors"
 	"fmt"
 	"math/rand"
+	"net"
 	"net/http"
 	"net/url"
+	"strings"
 	"sync"
 	"time"
 )
@@ -13,6 +16,29 @@ import (
 type URLStatusResult struct {
 	StatusCode int
 	Error      error
+	// BotChallenge is set when the server answered with a bot/captcha
+	// challenge (e.g. Cloudflare "cf-mitigated: challenge") instead of the
+	// page. The link works for people; its status cannot be verified.
+	BotChallenge bool
+}
+
+// IsBotChallenge reports whether a response is an anti-bot challenge rather
+// than a real error: Cloudflare (cf-mitigated: challenge), AWS WAF
+// challenge/captcha, DataDome, or LinkedIn's status 999.
+func IsBotChallenge(response *http.Response) bool {
+	if response == nil {
+		return false
+	}
+	if strings.EqualFold(response.Header.Get("cf-mitigated"), "challenge") || response.StatusCode == 999 {
+		return true
+	}
+	if response.StatusCode == 403 || response.StatusCode == 405 || response.StatusCode == 429 || response.StatusCode == 503 {
+		action := strings.ToLower(response.Header.Get("x-amzn-waf-action"))
+		if action == "challenge" || action == "captcha" || response.Header.Get("x-datadome") != "" {
+			return true
+		}
+	}
+	return false
 }
 
 type URLStatusCache struct {
@@ -130,6 +156,9 @@ func (c *URLStatusCache) fetchWithRetry(targetURL string) URLStatusResult {
 		if response.StatusCode == 403 || response.StatusCode == 405 {
 			return c.fetchGETWithRetry(targetURL, 0)
 		}
+		if IsBotChallenge(response) {
+			return URLStatusResult{StatusCode: response.StatusCode, BotChallenge: true}
+		}
 
 		if response.StatusCode == 429 || response.StatusCode >= 500 {
 			if attempt < maxRetries-1 {
@@ -162,6 +191,9 @@ func (c *URLStatusCache) fetchGETWithRetry(targetURL string, startAttempt int) U
 		}
 		response.Body.Close()
 
+		if IsBotChallenge(response) {
+			return URLStatusResult{StatusCode: response.StatusCode, BotChallenge: true}
+		}
 		if response.StatusCode == 429 || response.StatusCode >= 500 {
 			if attempt < maxRetries-1 {
 				sleepWithBackoff(attempt)
@@ -241,4 +273,24 @@ func sleepWithBackoff(attempt int) {
 	backoff := time.Duration(baseBackoffMs*(1<<attempt)) * time.Millisecond
 	jitter := time.Duration(rand.Intn(jitterMs)) * time.Millisecond
 	time.Sleep(backoff + jitter)
+}
+
+// DescribeError turns a fetch error into a short reason for reports. A failed
+// DNS lookup is named separately: on networks with a DNS filter (Pi-hole,
+// router ad blocking) ad and tracking hosts do not resolve for the crawler
+// although they work for visitors.
+// IsDNSError reports whether err is a failed DNS lookup: on networks with a DNS
+// ad blocker, ad and tracking hosts do not resolve for the crawler although
+// they work for Google and visitors.
+func IsDNSError(err error) bool {
+	var dnsError *net.DNSError
+	return errors.As(err, &dnsError)
+}
+
+func DescribeError(err error) string {
+	var dnsError *net.DNSError
+	if errors.As(err, &dnsError) {
+		return "DNS lookup failed for " + dnsError.Name + "; may be blocked by a DNS filter/ad blocker on the crawler's network"
+	}
+	return "connection error"
 }

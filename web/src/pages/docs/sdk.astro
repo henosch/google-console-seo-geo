@@ -8,7 +8,7 @@ import DocsLayout from '../../layouts/DocsLayout.astro';
 
   <h2>Installation</h2>
   <h3>Build from source</h3>
-  <pre><code>git clone https://github.com/booltools/booltools-seo-crawler.git
+  <pre><code>git clone https://github.com/henosch/google-console-seo-geo.git
 cd booltools-seo-crawler
 make build-sdk
 # Binary: bin/seo-crawler</code></pre>
@@ -16,35 +16,35 @@ make build-sdk
   <h3>Download release binary</h3>
 
   <div class="download-buttons">
-    <a href="https://github.com/booltools/booltools-seo-crawler/releases/latest/download/seo-crawler-linux-amd64" class="download-btn">
+    <a href="https://github.com/henosch/google-console-seo-geo/releases/latest/download/seo-crawler-linux-amd64" class="download-btn">
       <span class="download-icon">🐧</span>
       <span class="download-info">
         <strong>Linux</strong>
         <small>amd64</small>
       </span>
     </a>
-    <a href="https://github.com/booltools/booltools-seo-crawler/releases/latest/download/seo-crawler-linux-arm64" class="download-btn">
+    <a href="https://github.com/henosch/google-console-seo-geo/releases/latest/download/seo-crawler-linux-arm64" class="download-btn">
       <span class="download-icon">🐧</span>
       <span class="download-info">
         <strong>Linux</strong>
         <small>arm64</small>
       </span>
     </a>
-    <a href="https://github.com/booltools/booltools-seo-crawler/releases/latest/download/seo-crawler-darwin-arm64" class="download-btn">
+    <a href="https://github.com/henosch/google-console-seo-geo/releases/latest/download/seo-crawler-darwin-arm64" class="download-btn">
       <span class="download-icon">🍎</span>
       <span class="download-info">
         <strong>macOS</strong>
         <small>Apple Silicon</small>
       </span>
     </a>
-    <a href="https://github.com/booltools/booltools-seo-crawler/releases/latest/download/seo-crawler-darwin-amd64" class="download-btn">
+    <a href="https://github.com/henosch/google-console-seo-geo/releases/latest/download/seo-crawler-darwin-amd64" class="download-btn">
       <span class="download-icon">🍎</span>
       <span class="download-info">
         <strong>macOS</strong>
         <small>Intel</small>
       </span>
     </a>
-    <a href="https://github.com/booltools/booltools-seo-crawler/releases/latest/download/seo-crawler-windows-amd64.exe" class="download-btn">
+    <a href="https://github.com/henosch/google-console-seo-geo/releases/latest/download/seo-crawler-windows-amd64.exe" class="download-btn">
       <span class="download-icon">🪟</span>
       <span class="download-info">
         <strong>Windows</strong>
@@ -55,23 +55,23 @@ make build-sdk
 
   <h4>Linux / macOS</h4>
   <pre><code># Linux (amd64)
-curl -sL https://github.com/booltools/booltools-seo-crawler/releases/latest/download/seo-crawler-linux-amd64 -o seo-crawler
+curl -sL https://github.com/henosch/google-console-seo-geo/releases/latest/download/seo-crawler-linux-amd64 -o seo-crawler
 chmod +x seo-crawler
 
 # macOS (Apple Silicon)
-curl -sL https://github.com/booltools/booltools-seo-crawler/releases/latest/download/seo-crawler-darwin-arm64 -o seo-crawler
+curl -sL https://github.com/henosch/google-console-seo-geo/releases/latest/download/seo-crawler-darwin-arm64 -o seo-crawler
 chmod +x seo-crawler
 
 # macOS (Intel)
-curl -sL https://github.com/booltools/booltools-seo-crawler/releases/latest/download/seo-crawler-darwin-amd64 -o seo-crawler
+curl -sL https://github.com/henosch/google-console-seo-geo/releases/latest/download/seo-crawler-darwin-amd64 -o seo-crawler
 chmod +x seo-crawler</code></pre>
 
   <h4>Windows</h4>
   <pre><code># PowerShell
-Invoke-WebRequest -Uri "https://github.com/booltools/booltools-seo-crawler/releases/latest/download/seo-crawler-windows-amd64.exe" -OutFile "seo-crawler.exe"
+Invoke-WebRequest -Uri "https://github.com/henosch/google-console-seo-geo/releases/latest/download/seo-crawler-windows-amd64.exe" -OutFile "seo-crawler.exe"
 
 # Or with curl (available in Windows 10+)
-curl -sL https://github.com/booltools/booltools-seo-crawler/releases/latest/download/seo-crawler-windows-amd64.exe -o seo-crawler.exe</code></pre>
+curl -sL https://github.com/henosch/google-console-seo-geo/releases/latest/download/seo-crawler-windows-amd64.exe -o seo-crawler.exe</code></pre>
   <p>On Windows, use <code>seo-crawler.exe</code> instead of <code>./seo-crawler</code> in all commands below.</p>
 
   <h2>Scan Modes</h2>
@@ -231,7 +231,7 @@ jobs:
       - run: npm ci
 
       - name: SEO Audit
-        uses: booltools/booltools-seo-crawler@v0
+        uses: henosch/google-console-seo-geo@v0
         with:
           mode: full
           start-cmd: "npm run dev"
@@ -243,7 +243,7 @@ jobs:
   <pre><code>      - run: npm run build
 
       - name: SEO Audit
-        uses: booltools/booltools-seo-crawler@v0
+        uses: henosch/google-console-seo-geo@v0
         with:
           mode: static
           dir: ./dist
@@ -298,7 +298,7 @@ jobs:
 
       - name: Download SEO Crawler SDK
         run: |
-          curl -sL https://github.com/booltools/booltools-seo-crawler/releases/latest/download/seo-crawler-linux-amd64 -o seo-crawler
+          curl -sL https://github.com/henosch/google-console-seo-geo/releases/latest/download/seo-crawler-linux-amd64 -o seo-crawler
           chmod +x seo-crawler
 
       - name: Run SEO audit

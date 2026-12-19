@@ -3,6 +3,7 @@ package links
 import (
 	"fmt"
 	"net/url"
+	"sort"
 	"strings"
 
 	"github.com/booltools/booltools-seo-crawler/internal/domain/valueobject"
@@ -40,8 +41,8 @@ func (c *BrokenLinkChecker) Check(result crawler.CrawlResult) []valueobject.Audi
 	uniqueInternalLinks, uniqueExternalLinks := collectUniqueLinks(result)
 
 	cache := result.URLStatusCache
-	brokenInternal, brokenInternalDetails := checkLinksWithCache(cache, uniqueInternalLinks, maxInternalLinksChecked, 3)
-	brokenExternal, brokenExternalDetails := checkLinksWithCache(cache, uniqueExternalLinks, maxExternalLinksChecked, 3)
+	brokenInternal, brokenInternalDetails, challengedInternal := checkLinksWithCache(cache, uniqueInternalLinks, maxInternalLinksChecked, 3)
+	brokenExternal, brokenExternalDetails, challengedExternal := checkLinksWithCache(cache, uniqueExternalLinks, maxExternalLinksChecked, 3)
 
 	internalRule := valueobject.NewAuditRule("broken_internal_links", valueobject.CategoryLinks, valueobject.SeverityHigh)
 	if brokenInternal > 0 {
@@ -53,7 +54,8 @@ func (c *BrokenLinkChecker) Check(result crawler.CrawlResult) []valueobject.Audi
 			internalRule.WithDetails(strings.Join(brokenInternalDetails, "\n"))
 		}
 	} else {
-		internalRule.Pass("No broken internal links detected")
+		internalRule.Pass("No broken internal links detected" + challengeNote(challengedInternal))
+		withChallengeDetails(&internalRule, challengedInternal)
 	}
 	rules = append(rules, internalRule)
 
@@ -67,7 +69,8 @@ func (c *BrokenLinkChecker) Check(result crawler.CrawlResult) []valueobject.Audi
 			externalRule.WithDetails(strings.Join(brokenExternalDetails, "\n"))
 		}
 	} else {
-		externalRule.Pass("No broken external links detected")
+		externalRule.Pass("No broken external links detected" + challengeNote(challengedExternal))
+		withChallengeDetails(&externalRule, challengedExternal)
 	}
 	rules = append(rules, externalRule)
 
@@ -96,24 +99,44 @@ func collectUniqueLinks(result crawler.CrawlResult) (map[string]string, map[stri
 	return uniqueInternalLinks, uniqueExternalLinks
 }
 
-func checkLinksWithCache(cache *crawler.URLStatusCache, links map[string]string, maxCheck int, concurrency int) (int, []string) {
+// checkLinksWithCache returns the number of broken links, their details and
+// the links that answered with a bot challenge (not counted as broken: they
+// work in a browser, only automated clients get a captcha).
+func checkLinksWithCache(cache *crawler.URLStatusCache, links map[string]string, maxCheck int, concurrency int) (int, []string, []string) {
 	statusResults := cache.CheckConcurrent(links, maxCheck, concurrency)
 
 	brokenCount := 0
-	var details []string
+	var details, challenged []string
 
 	for targetURL, statusResult := range statusResults {
 		sourceURL := links[targetURL]
-		if statusResult.Error != nil {
+		if statusResult.BotChallenge {
+			challenged = append(challenged, fmt.Sprintf("%s (from %s, bot protection, HTTP %d)", targetURL, sourceURL, statusResult.StatusCode))
+		} else if statusResult.Error != nil {
 			brokenCount++
-			details = append(details, fmt.Sprintf("%s (from %s, connection error)", targetURL, sourceURL))
+			details = append(details, fmt.Sprintf("%s (from %s, %s)", targetURL, sourceURL, crawler.DescribeError(statusResult.Error)))
 		} else if statusResult.StatusCode >= 400 {
 			brokenCount++
 			details = append(details, fmt.Sprintf("%s (from %s, HTTP %d)", targetURL, sourceURL, statusResult.StatusCode))
 		}
 	}
 
-	return brokenCount, details
+	sort.Strings(details)
+	sort.Strings(challenged)
+	return brokenCount, details, challenged
+}
+
+func challengeNote(challenged []string) string {
+	if len(challenged) == 0 {
+		return ""
+	}
+	return fmt.Sprintf(" (%d link(s) behind bot protection could not be verified automatically and are not counted as broken)", len(challenged))
+}
+
+func withChallengeDetails(rule *valueobject.AuditRule, challenged []string) {
+	if len(challenged) > 0 {
+		rule.WithDetails("Not verified (captcha/bot challenge, work in a browser):\n" + strings.Join(challenged, "\n"))
+	}
 }
 
 func isAntiBotDomain(targetURL string) bool {

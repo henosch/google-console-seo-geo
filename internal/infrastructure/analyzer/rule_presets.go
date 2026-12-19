@@ -1,5 +1,7 @@
 package analyzer
 
+import "github.com/booltools/booltools-seo-crawler/internal/domain/valueobject"
+
 type RulePreset struct {
 	Key         string   `json:"key"`
 	Label       string   `json:"label"`
@@ -9,15 +11,31 @@ type RulePreset struct {
 
 func AllPresets() []RulePreset {
 	allKeys := make([]string, 0)
+	googleKeys := make([]string, 0)
 	for _, rule := range AllRuleDefinitions() {
 		allKeys = append(allKeys, rule.Key)
+		if rule.Basis == valueobject.RuleBasisGoogle {
+			googleKeys = append(googleKeys, rule.Key)
+		}
 	}
 
 	return []RulePreset{
 		{
+			Key:         "search_console",
+			Label:       "Search Console issues",
+			Description: "Checks for the problems Google Search Console reports (page indexing, sitemaps, Core Web Vitals, HTTPS, rich results)",
+			RuleKeys:    valueobject.SearchConsoleKeys(),
+		},
+		{
+			Key:         "google",
+			Label:       "Google rules only",
+			Description: "Every check based on Google documentation (Search Central, Search Console, Core Web Vitals, AdSense/consent); no SEO rules of thumb",
+			RuleKeys:    googleKeys,
+		},
+		{
 			Key:         "full_scan",
 			Label:       "Full Scan",
-			Description: "All 130+ checks for maximum coverage",
+			Description: "All 187 checks for maximum coverage",
 			RuleKeys:    allKeys,
 		},
 		{
@@ -32,6 +50,7 @@ func AllPresets() []RulePreset {
 				"uses_https", "mobile_viewport",
 				"internal_links_present", "broken_internal_links",
 				"page_size", "ttfb",
+				"robots_nosnippet", "soft_404", "cwv_lcp", "cwv_inp", "cwv_cls",
 			"broken_scripts", "broken_stylesheets", "broken_images",
 			},
 		},
@@ -47,7 +66,7 @@ func AllPresets() []RulePreset {
 				"content_word_count", "content_text_html_ratio",
 				"canonical_exists", "canonical_self_ref",
 				"meta_robots_noindex", "http_status_ok",
-				"jsonld_exists", "jsonld_valid", "jsonld_breadcrumb", "geo_schema_author_entity",
+				"jsonld_exists", "jsonld_valid", "jsonld_breadcrumb", "jsonld_required_properties", "geo_schema_author_entity",
 				"og_title", "og_description", "og_image", "og_type",
 				"twitter_card", "twitter_title", "twitter_image",
 				"hreflang_valid",
@@ -82,7 +101,7 @@ func AllPresets() []RulePreset {
 				"robots_txt_exists", "robots_txt_sitemap",
 				"sitemap_exists", "sitemap_valid_xml", "sitemap_size",
 				"sitemap_coverage", "sitemap_broken_urls",
-				"jsonld_exists", "jsonld_valid", "jsonld_breadcrumb",
+				"jsonld_exists", "jsonld_valid", "jsonld_breadcrumb", "jsonld_required_properties",
 				"uses_https", "mixed_content", "hsts_header",
 				"security_csp",
 				"og_title", "og_description", "og_image",
@@ -161,6 +180,8 @@ func AllPresets() []RulePreset {
 				"sitemap_orphan_urls", "sitemap_broken_urls", "sitemap_redirect_urls",
 				"sitemap_robots_conflict", "sitemap_image", "sitemap_video",
 				"redirect_chains", "temporary_redirects",
+				"robots_nosnippet", "js_dependent_content", "soft_404",
+				"cwv_lcp", "cwv_inp", "cwv_cls",
 				"uses_https", "mixed_content", "hsts_header",
 			"broken_internal_links", "broken_external_links",
 			"broken_scripts", "broken_stylesheets", "broken_images",
@@ -190,6 +211,16 @@ func AllPresets() []RulePreset {
 				"geo_schema_author_entity",
 				"jsonld_exists", "jsonld_valid",
 				"robots_txt_exists",
+				"robots_nosnippet", "js_dependent_content", "bing_copilot_snippet",
+			},
+		},
+		{
+			Key:         "bing",
+			Label:       "Bing & Copilot",
+			Description: "Bing Webmaster Guidelines: sitemap discovery and lastmod, Copilot answer controls, Bing Webmaster Tools, Bingbot access",
+			RuleKeys: []string{
+				"bing_sitemap_in_robots", "bing_sitemap_lastmod", "bing_copilot_snippet", "bing_webmaster_verification",
+				"geo_crawler_bingbot", "sitemap_exists", "robots_txt_exists", "js_dependent_content",
 			},
 		},
 		{

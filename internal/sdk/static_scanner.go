@@ -195,6 +195,14 @@ var networkDependentSiteRules = map[string]struct{}{
 	"sitemap_redirect_urls": {},
 	"sitemap_coverage":      {},
 	"sitemap_orphan_urls":   {},
+	// request the live site (404 probe, favicon, BingSiteAuth.xml, PageSpeed)
+	"soft_404":                    {},
+	"favicon":                     {},
+	"bing_webmaster_verification": {},
+	"cwv_lcp":                     {},
+	"cwv_inp":                     {},
+	"cwv_cls":                     {},
+	"mobile_tap_targets":          {},
 }
 
 func filterNetworkDependentRules(rules []valueobject.AuditRule) []valueobject.AuditRule {

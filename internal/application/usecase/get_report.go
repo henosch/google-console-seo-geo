@@ -3,6 +3,7 @@ package usecase
 import (
 	"context"
 	"fmt"
+	"strings"
 
 	"github.com/booltools/booltools-seo-crawler/internal/application/dto"
 	"github.com/booltools/booltools-seo-crawler/internal/domain/repository"
@@ -86,6 +87,7 @@ func (uc *GetReportUseCase) Execute(ctx context.Context, jobID string) (*dto.Aud
 		},
 		IssuesBySeverity: make(map[string][]dto.IssueItem),
 		LinksToChange:    make([]dto.LinkChange, 0),
+		CoreWebVitals:    dto.CoreWebVitals{Metrics: make([]dto.CoreWebVitalItem, 0)},
 	}
 
 	linkChangesMap := make(map[string]*dto.LinkChange)
@@ -99,6 +101,15 @@ func (uc *GetReportUseCase) Execute(ctx context.Context, jobID string) (*dto.Aud
 		}
 
 		for _, rule := range audit.Rules {
+			if strings.HasPrefix(rule.Key, "cwv_") {
+				report.CoreWebVitals.Metrics = append(report.CoreWebVitals.Metrics, dto.CoreWebVitalItem{
+					Key: rule.Key, Result: string(rule.Result), Message: rule.Message, Details: rule.Details,
+				})
+				if rule.Result != valueobject.RuleResultSkipped {
+					report.CoreWebVitals.Measured = true
+				}
+			}
+			basis := valueobject.BasisOf(rule.Key, rule.Category)
 			item := dto.IssueItem{
 				RuleKey:        rule.Key,
 				Category:       string(rule.Category),
@@ -109,6 +120,9 @@ func (uc *GetReportUseCase) Execute(ctx context.Context, jobID string) (*dto.Aud
 				Recommendation: rule.Recommendation,
 				AffectedURL:    rule.AffectedURL,
 				Details:        rule.Details,
+				Basis:          string(basis),
+				BasisLabel:     basis.Label(),
+				SearchConsole:  valueobject.SearchConsoleReport(rule.Key),
 			}
 
 			switch rule.Result {
@@ -143,6 +157,9 @@ func (uc *GetReportUseCase) Execute(ctx context.Context, jobID string) (*dto.Aud
 					Severity:       string(rule.Severity),
 					Issue:          rule.Message,
 					Recommendation: rule.Recommendation,
+					Basis:          string(basis),
+					BasisLabel:     basis.Label(),
+					SearchConsole:  valueobject.SearchConsoleReport(rule.Key),
 				})
 			}
 		}

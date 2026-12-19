@@ -24,6 +24,8 @@ const (
 	// Both only count towards the overall score when the site uses ads/tracking.
 	CategoryAds       Category = "ads"
 	CategoryAnalytics Category = "analytics"
+	// CategoryBing covers Bing / Copilot (Bing Webmaster Guidelines).
+	CategoryBing Category = "bing"
 )
 
 func (c Category) IsValid() bool {
@@ -32,7 +34,7 @@ func (c Category) IsValid() bool {
 		CategoryStructuredData, CategorySecurity, CategoryAccessibility,
 		CategorySocial, CategoryMobile, CategoryURLStructure,
 		CategoryInternationalization, CategoryEEAT, CategoryContent,
-		CategoryDuplicateContent, CategoryGEO, CategoryAgentReadiness, CategoryAds, CategoryAnalytics:
+		CategoryDuplicateContent, CategoryGEO, CategoryAgentReadiness, CategoryAds, CategoryAnalytics, CategoryBing:
 		return true
 	}
 	return false
@@ -58,6 +60,7 @@ func (c Category) Label() string {
 		CategoryAgentReadiness:       "Agent Readiness",
 		CategoryAds:                  "Ads & AdSense",
 		CategoryAnalytics:            "Analytics & Tracking",
+		CategoryBing:                 "Bing & Copilot",
 	}
 	if label, exists := labels[c]; exists {
 		return label
@@ -71,7 +74,7 @@ func AllCategories() []Category {
 		CategoryStructuredData, CategorySecurity, CategoryAccessibility,
 		CategorySocial, CategoryMobile, CategoryURLStructure,
 		CategoryInternationalization, CategoryEEAT, CategoryContent,
-		CategoryDuplicateContent, CategoryGEO, CategoryAgentReadiness, CategoryAds, CategoryAnalytics,
+		CategoryDuplicateContent, CategoryGEO, CategoryAgentReadiness, CategoryAds, CategoryAnalytics, CategoryBing,
 	}
 }
 
@@ -93,4 +96,5 @@ var CategoryWeights = map[Category]float64{
 	// Only applied when the site uses ads / tracking (see SeoScore.Calculate).
 	CategoryAds:       0.05,
 	CategoryAnalytics: 0.04,
+	CategoryBing:      0.04,
 }

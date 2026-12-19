@@ -82,9 +82,9 @@ runs:
       shell: bash
       run: |
         if [ "${{ inputs.version }}" = "latest" ]; then
-          DOWNLOAD_URL="https://github.com/booltools/booltools-seo-crawler/releases/latest/download/seo-crawler-linux-amd64"
+          DOWNLOAD_URL="https://github.com/henosch/google-console-seo-geo/releases/latest/download/seo-crawler-linux-amd64"
         else
-          DOWNLOAD_URL="https://github.com/booltools/booltools-seo-crawler/releases/download/${{ inputs.version }}/seo-crawler-linux-amd64"
+          DOWNLOAD_URL="https://github.com/henosch/google-console-seo-geo/releases/download/${{ inputs.version }}/seo-crawler-linux-amd64"
         fi
         curl -sL "$DOWNLOAD_URL" -o "${{ github.action_path }}/seo-crawler"
         chmod +x "${{ github.action_path }}/seo-crawler"

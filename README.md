@@ -1,23 +1,23 @@
 <p align="center">
-  <img src="web/public/screenshots/home.png" alt="Booltools Seo Crawler — Home" width="700" />
+  <img src="web/public/screenshots/home.png" alt="Google Console SEO &amp; GEO — Home" width="700" />
 </p>
 
-<h1 align="center">Free SEO & GEO Crawler</h1>
+<h1 align="center">Google Console SEO &amp; GEO</h1>
 
 <p align="center">
   <strong>Open-source website auditor for SEO and AI search readiness</strong>
 </p>
 
 <p align="center">
-  <a href="https://github.com/booltools/booltools-seo-crawler/actions/workflows/ci.yml"><img src="https://github.com/booltools/booltools-seo-crawler/actions/workflows/ci.yml/badge.svg?branch=master" alt="CI" /></a>
-  <a href="https://github.com/booltools/booltools-seo-crawler/blob/master/LICENSE"><img src="https://img.shields.io/github/license/booltools/booltools-seo-crawler" alt="License" /></a>
-  <a href="https://github.com/booltools/booltools-seo-crawler/releases"><img src="https://img.shields.io/github/v/release/booltools/booltools-seo-crawler?include_prereleases" alt="Release" /></a>
-  <img src="https://img.shields.io/badge/Go-1.21+-00ADD8?logo=go" alt="Go" />
-  <img src="https://img.shields.io/badge/Astro-4+-BC52EE?logo=astro" alt="Astro" />
+  <a href="https://github.com/henosch/google-console-seo-geo/actions/workflows/ci.yml"><img src="https://github.com/henosch/google-console-seo-geo/actions/workflows/ci.yml/badge.svg?branch=master" alt="CI" /></a>
+  <a href="https://github.com/henosch/google-console-seo-geo/blob/master/LICENSE"><img src="https://img.shields.io/github/license/henosch/google-console-seo-geo" alt="License" /></a>
+  <a href="https://github.com/henosch/google-console-seo-geo/releases"><img src="https://img.shields.io/github/v/release/henosch/google-console-seo-geo?include_prereleases" alt="Release" /></a>
+  <img src="https://img.shields.io/badge/Go-1.26+-00ADD8?logo=go" alt="Go" />
+  <img src="https://img.shields.io/badge/Astro-6-BC52EE?logo=astro" alt="Astro" />
 </p>
 
 <p align="center">
-  <a href="https://booltools.github.io/booltools-seo-crawler/">Website</a> •
+  <a href="https://henosch.github.io/google-console-seo-geo/">Website</a> •
   <a href="#quick-start">Quick Start</a> •
   <a href="#features">Features</a> •
   <a href="#screenshots">Screenshots</a> •
@@ -28,23 +28,28 @@
 
 ---
 
-Analyze any website for **130+ checks** across technical SEO, on-page optimization, performance, security, structured data, and **generative engine optimization (GEO)**. Get actionable reports with fix instructions, export them for your team or feed them directly to AI agents.
+Analyze any website with **187 checks in 19 categories**: Google Search Central requirements, the problems **Google Search Console** reports, **Core Web Vitals** from PageSpeed Insights, Bing & Copilot, technical and on-page SEO, structured data, security, ads and analytics, and **generative engine optimization (GEO)** for AI search. Every finding says whether it comes from Google, Bing or is an SEO rule of thumb, and how to fix it. Export reports for your team or feed them directly to AI agents.
 
 Built with **Go** (backend) and **Astro** (frontend). Includes a **CI/CD SDK** to catch SEO regressions before they reach production.
 
 ## Features
 
-- **130+ audit rules** across 15 categories
-- **GEO (Generative Engine Optimization)** — AI crawler access, llms.txt, content citability, entity authority
-- **Real-time progress** — watch issues appear live as pages are crawled via Server-Sent Events
-- **Rule presets** — Full Scan, Essential, Blog, E-Commerce, Video, Landing Page, Technical-only, GEO-only
-- **Customizable rules** — select/deselect individual rules before analysis
-- **Export reports** as CSV or Markdown (AI-agent-friendly format)
+- **187 audit rules** across 19 categories, each marked by its basis: **Google** (80), **Bing** (4), **SEO rule of thumb** (61) or **GEO / AI** (42)
+- **Search Console issues** — 28 rules find what Google Search Console reports (page indexing: 404, soft 404, noindex, blocked by robots.txt, redirects, duplicates without canonical; sitemaps; HTTPS; Core Web Vitals; rich results) before Google lists it, with the fix for each. No Search Console access needed
+- **Google-weighted SEO score** — every distinct Google issue costs fixed points by severity, Search Console issues 1.5x; rules of thumb weigh less. A site with a dozen Google problems cannot score an A
+- **Core Web Vitals** — optional [PageSpeed Insights](https://developers.google.com/speed/docs/insights/v5/get-started) integration: LCP, INP, CLS (real-user data from the Chrome UX Report when available, Lighthouse lab values otherwise) plus mobile tap targets, with a per-day budget for outside visitors
+- **Bing & Copilot** — sitemap discovery and lastmod, noarchive/nocache, Bing Webmaster Tools verification
+- **GEO and Agent Readiness** — AI crawler access, llms.txt, citability, entity authority, agent discovery files; separate scores
+- **Ads & Analytics** — ads.txt, AdSense consent (CMP), consent mode v2, legacy Universal Analytics; scored only on sites that use ads or tracking
+- **Report filters** — one click for *Google only*, *Search Console* or a severity (critical/high/medium/low); filters combine
+- **Real-time progress** — live issues via Server-Sent Events, plus a countdown for the site analysis phase
+- **Rule presets** — Search Console, Google only, Full Scan, Essential, Blog, E-Commerce, Video, Landing Page, Technical, GEO, Bing, Analytics, AdSense
+- **Export** as CSV or Markdown (AI-agent-friendly); all findings are selected, narrow it to Google or Search Console with one click
+- **Fix snippets** — e.g. the Apache/nginx redirect for `/index.html` duplicates
+- **Ad-blocker aware** — links behind bot challenges (Cloudflare, captcha) and hosts blocked by a DNS ad blocker on the crawler's network are not reported as broken
 - **CI/CD SDK** — standalone CLI binary for deployment pipelines
 - **Localhost crawling** — test your dev server before deploying
-- **Full sitemap analysis** — validates all URLs, detects orphan pages, broken links, redirects
-- **Completion sound** — subtle audio notification when analysis finishes
-- **Docker deployment** with multi-stage build
+- **Self-hosting** — Docker image, interactive installer for Caddy or Apache, subpath hosting (e.g. `/seo`)
 
 ## Screenshots
 
@@ -64,13 +69,13 @@ Built with **Go** (backend) and **Astro** (frontend). Includes a **CI/CD SDK** t
 
 ### Prerequisites
 
-- **Go** 1.21+
-- **Node.js** 20+
+- **Go** 1.26.2+
+- **Node.js** 22.12+ (Astro 6)
 
 ### Install and run
 
 ```bash
-git clone https://github.com/booltools/booltools-seo-crawler.git
+git clone https://github.com/henosch/google-console-seo-geo.git
 cd booltools-seo-crawler
 
 # Install dependencies
@@ -89,16 +94,58 @@ Open **http://localhost:4321** in your browser.
 ### Run with Docker
 
 ```bash
-docker compose up --build
+docker compose up --build -d
+curl localhost:8080/api/health
 ```
+
+The API listens on `127.0.0.1:8080`, the UI on `127.0.0.1:14321`.
+
+### Install behind Caddy or Apache
+
+```bash
+./install.sh             # interactive (English/German, follows LANG)
+./install.sh --dry-run   # only write the generated files to ./install-out/
+./install.sh --yes       # take presets from SEO_* environment variables
+```
+
+The installer asks for the reverse proxy (Caddy, Apache or none), domain, public path (`/` or a subpath such as `/seo`) and access protection (Basic Auth and/or IP ranges), optionally sets up PageSpeed Insights, builds the container and writes, validates and reloads the proxy config. All `SEO_*` presets are listed in the header of `install.sh`; keep your real values in a git-ignored wrapper such as `install.local.sh`. See `info.txt` (Caddy) and `apache_info.txt` (Apache subpath) for manual setups.
+
+`BASE_PATH` and `SITE_URL` are build arguments: changing the path needs a rebuild (`docker-compose.override.yml`, see `docker-compose.override.yml.example`).
+
+### PageSpeed Insights (optional)
+
+Copy `seo-crawler.env.example` to `seo-crawler.env` (git-ignored; the installer can write it) and set a free API key from the Google Cloud console ("PageSpeed Insights API"):
+
+| Variable | Meaning |
+| -------- | ------- |
+| `PAGESPEED_API_KEY` | Enables `cwv_lcp`, `cwv_inp`, `cwv_cls` and `mobile_tap_targets`; without it they are skipped |
+| `PAGESPEED_EXTERNAL_DAILY_LIMIT` | Crawls per day that may use PageSpeed for outside clients (together); empty = unlimited. Beyond it crawls run without PageSpeed |
+| `PAGESPEED_UNLIMITED_CIDRS` | Extra unlimited ranges; loopback and private networks always are |
+| `PAGESPEED_UNLIMITED_HOSTS` | Host names whose current IPs are unlimited (e.g. a DynDNS name) |
+
+The client IP is the last `X-Forwarded-For` entry (the one your proxy appends). The report shows whether a crawl was measured ("Measured with PageSpeed Insights" or "Not measured"). Never commit `seo-crawler.env`.
 
 ## How It Works
 
 1. Enter a domain (e.g. `example.com` or `localhost:3000`)
-2. Optionally select a **rule preset** or pick individual rules
+2. Optionally select a **rule preset** (e.g. *Search Console issues* or *Google rules only*) or pick individual rules
 3. Click **Analyze** — watch real-time progress with live issues
-4. Review the report grouped by category with severity indicators
-5. **Export** as CSV or Markdown — uncheck irrelevant rules before exporting
+4. Review the report: SEO and GEO scores, Core Web Vitals, what Search Console will report, and the findings grouped by category with severity and basis badges
+5. Filter by *Google only*, *Search Console* or severity, then **export** as CSV or Markdown
+
+## Google, Search Console and scoring
+
+Every rule has a basis, shown as a badge in the rule picker and the report:
+
+| Basis | Meaning | Score |
+| ----- | ------- | ----- |
+| **Google** | Documented by Google (Search Central, Core Web Vitals, AdSense/consent policies) | Full weight, plus a fixed penalty per distinct issue: critical 10, high 6, medium 3, low 1 (warnings half); critical issues also cap the score |
+| **Search Console** | A Google rule whose problem appears in a Search Console report (page indexing, sitemaps, Core Web Vitals, HTTPS, enhancements) | Like Google, penalty 1.5x |
+| **Bing** | Bing Webmaster Guidelines (Bing powers Copilot) | 0.7x |
+| **SEO rule of thumb** | Common practice Google does not require (title lengths, word counts, social tags, ...) | 0.4x, no penalty |
+| **GEO / AI** | AI search and agent readiness | Separate GEO and Agent Readiness scores |
+
+The crawler has no access to your Search Console. It finds the causes of what Search Console would report, so you can fix them before Google lists them. Search Console's Mobile Usability report and Lighthouse's font-size audit are retired, so mobile readability checks (font size, zoom, tap targets) are rules of thumb.
 
 ## Architecture
 
@@ -112,8 +159,9 @@ booltools-seo-crawler/
 │   ├── application/         # Use cases, DTOs
 │   ├── domain/              # Entities, value objects, repository interfaces
 │   └── infrastructure/
-│       ├── analyzer/        # 130+ rule implementations by category
+│       ├── analyzer/        # 187 rule implementations by category
 │       ├── crawler/         # Colly-based web crawler
+│       ├── pagespeed/       # PageSpeed Insights client and daily budget
 │       ├── persistence/     # SQLite repository
 │       └── queue/           # Worker pool, SSE progress broker
 ├── tests/                   # Unit tests (mirrors internal/ structure)
@@ -133,36 +181,47 @@ booltools-seo-crawler/
 
 ## Audit Categories
 
-| Category             | Rules  | Checks                                                                           |
-| -------------------- | :----: | -------------------------------------------------------------------------------- |
-| On-Page SEO          |   15   | Title, meta description, headings, images, alt text                              |
-| Content              |   2    | Word count, text-to-HTML ratio                                                   |
-| Technical SEO        |   24   | Canonical, robots.txt, sitemap, redirects, HTTP status                           |
-| Links                |   6    | Internal/external links, broken links, anchor text                               |
-| Performance          |   9    | Page size, TTFB, compression, render blocking, HTTP requests                     |
-| Structured Data      |   3    | JSON-LD, breadcrumbs, schema validation                                          |
-| Security             |   9    | HTTPS, HSTS, CSP, XFO, security headers                                          |
-| Accessibility        |   5    | Language, viewport, ARIA labels                                                  |
-| Social / Open Graph  |   12   | OG tags, Twitter cards                                                           |
-| Mobile               |   2    | Viewport, touch targets                                                          |
-| URL Structure        |   6    | Lowercase, length, special characters                                            |
-| Internationalization |   2    | Hreflang validation                                                              |
-| E-E-A-T              |   6    | Author, about, contact, privacy pages                                            |
-| Duplicate Content    |   3    | Duplicate titles, descriptions, body                                             |
-| **GEO**              | **24** | AI crawler access, llms.txt, citability, entity authority, AI-friendly structure |
+| Category             | Rules  | Checks                                                                                      |
+| -------------------- | :----: | ------------------------------------------------------------------------------------------- |
+| Technical SEO        |   31   | Canonical, noindex/nosnippet, soft 404, robots.txt, sitemaps (incl. noindex URLs), redirects, JS-dependent content |
+| On-Page SEO          |   17   | Title, meta description, headings, images, alt text, LCP image, favicon                      |
+| Performance          |   16   | Core Web Vitals (LCP, INP, CLS), page size, TTFB, compression, render blocking, broken assets |
+| Social / Open Graph  |   12   | OG tags, Twitter cards                                                                      |
+| Security             |   9    | HTTPS, mixed content, HSTS, CSP, security headers                                           |
+| Structured Data      |   7    | JSON-LD validity, required properties for rich results, breadcrumbs, site name              |
+| Links                |   7    | Internal/external links, broken links, anchor text, `/index.html` duplicates                |
+| URL Structure        |   6    | Lowercase, length, special characters                                                       |
+| E-E-A-T              |   6    | Author, about, contact, privacy (also inside an imprint), terms                             |
+| Ads & AdSense        |   6    | ads.txt, publisher ID, consent (CMP), privacy policy, ad crawler access                     |
+| Analytics & Tracking |   6    | Tools found, Universal Analytics leftovers, consent mode v2, duplicate tags                 |
+| Mobile               |   5    | Viewport, zoom, font size, tap targets                                                      |
+| Accessibility        |   5    | Language, charset, landmarks, link text                                                     |
+| Bing & Copilot       |   4    | Sitemap in robots.txt, lastmod, noarchive/nocache, Bing Webmaster Tools                     |
+| Internationalization |   3    | Hreflang validation, x-default, reciprocity                                                 |
+| Duplicate Content    |   3    | Duplicate titles, descriptions, body                                                        |
+| Content              |   2    | Word count, text-to-HTML ratio                                                              |
+| **GEO**              | **28** | AI crawler access, llms.txt, citability, entity authority, AI-friendly structure            |
+| **Agent Readiness**  | **14** | Agent discovery, markdown content, bot auth, API/OAuth/MCP discovery, agent commerce        |
+
+Ads and Analytics count towards the SEO score only on sites that use ads or tracking.
 
 ## Rule Presets
 
-| Preset             | Description                           |
-| ------------------ | ------------------------------------- |
-| Full Scan          | All 130+ rules                        |
-| Essential          | Core SEO checks every site needs      |
-| Blog / Article     | Content-heavy sites and blogs         |
-| E-Commerce         | Product pages and transactional sites |
-| Video Platform     | Video-centric sites                   |
-| Landing Page       | Single-page marketing sites           |
-| Technical SEO      | Infrastructure and crawlability only  |
-| GEO / AI Readiness | AI search optimization only           |
+| Preset                 | Description                                                           |
+| ---------------------- | --------------------------------------------------------------------- |
+| Search Console issues  | The problems Google Search Console reports                            |
+| Google rules only      | Every rule based on Google documentation, no rules of thumb           |
+| Full Scan              | All 187 rules                                                         |
+| Essential              | Core SEO checks every site needs                                      |
+| Blog / Article         | Content-heavy sites and blogs                                         |
+| E-Commerce             | Product pages and transactional sites                                 |
+| Video Platform         | Video-centric sites                                                   |
+| Landing Page           | Single-page marketing sites                                           |
+| Technical SEO          | Infrastructure and crawlability only                                  |
+| GEO / AI Readiness     | AI search optimization only                                           |
+| Bing & Copilot         | Bing and Copilot signals                                              |
+| Analytics & Tracking   | Tracking setup and consent                                            |
+| AdSense / Monetization | ads.txt, consent and ad policies                                      |
 
 ## CI/CD SDK
 
@@ -255,7 +314,7 @@ jobs:
       - run: npm ci
 
       - name: Run SEO audit
-        uses: booltools/booltools-seo-crawler@v0
+        uses: henosch/google-console-seo-geo@v0
         with:
           mode: full
           url: http://localhost:3000
@@ -268,7 +327,7 @@ For static HTML sites (no server needed):
 
 ```yaml
 - name: Run SEO audit
-  uses: booltools/booltools-seo-crawler@v0
+  uses: henosch/google-console-seo-geo@v0
   with:
     mode: static
     dir: ./dist
@@ -295,7 +354,7 @@ jobs:
 
       - name: Download SEO Crawler SDK
         run: |
-          curl -sL https://github.com/booltools/booltools-seo-crawler/releases/latest/download/seo-crawler-linux-amd64 -o seo-crawler
+          curl -sL https://github.com/henosch/google-console-seo-geo/releases/latest/download/seo-crawler-linux-amd64 -o seo-crawler
           chmod +x seo-crawler
 
       - name: Run SEO audit
@@ -383,7 +442,7 @@ When running the app, full documentation is available at `/docs`:
 - **Getting Started** — installation and setup
 - **Web UI Guide** — using the web interface
 - **CI/CD SDK** — pipeline integration
-- **Rules Reference** — all 130+ rules with examples and fix instructions
+- **Rules Reference** — all 187 rules with examples and fix instructions
 - **Rule Presets** — preset details
 - **Localhost Crawling** — testing local development servers
 - **API Reference** — REST API endpoints
@@ -399,6 +458,12 @@ Contributions are welcome! Please read [CONTRIBUTING.md](CONTRIBUTING.md) for gu
 
 See the [issue templates](.github/ISSUE_TEMPLATE/) for reporting bugs, requesting features, or proposing new rules.
 
+## Thanks
+
+Many thanks to [booltools-seo-crawler](https://github.com/booltools/booltools-seo-crawler) by MarceloBD (booltools) for the inspiration and the foundation this project grew from: the crawler, the rule engine, the CI/CD SDK and the original report UI. This project builds on it with Google Search Console and Search Central checks, Google-weighted scoring, Core Web Vitals via PageSpeed Insights, Bing & Copilot, ads and analytics rules, and self-hosting behind Caddy or Apache.
+
 ## License
 
-This project is licensed under the MIT License — see the [LICENSE](LICENSE) file for details.
+MIT License — see the [LICENSE](LICENSE) file.
+
+Copyright © 2026 henosch@github. Original work copyright © 2026 MarceloBD (booltools-seo-crawler).

@@ -10,7 +10,22 @@ type SeoScore struct {
 	FailedRules    int
 	WarningRules   int
 	CriticalIssues int
+	// GoogleIssues is the number of distinct failing/warning Google rules and
+	// GooglePenalty the points they took off Overall (not persisted).
+	GoogleIssues  int
+	GooglePenalty float64
 }
+
+// googleIssuePenalty is what one distinct failing Google rule costs (a
+// warning costs half); criticals also cap the score.
+var googleIssuePenalty = map[Severity]float64{
+	SeverityCritical: 10,
+	SeverityHigh:     6,
+	SeverityMedium:   3,
+	SeverityLow:      1,
+}
+
+const searchConsolePenaltyFactor = 1.5
 
 func NewSeoScore() SeoScore {
 	return SeoScore{
@@ -25,6 +40,8 @@ func (s *SeoScore) Calculate(rules []AuditRule) {
 	}
 
 	categoryRules := make(map[Category][]ruleScore)
+	// Worst result per Google rule, for the issue penalty below.
+	googleIssues := make(map[string]AuditRule)
 
 	for _, rule := range rules {
 		// Ads and Analytics are scored, but only when present: their rules are
@@ -42,6 +59,15 @@ func (s *SeoScore) Calculate(rules []AuditRule) {
 		if severityWeight == 0 {
 			severityWeight = 1
 		}
+		// Google-based rules count 2.5x as much as SEO rules of thumb.
+		basis := BasisOf(rule.Key, rule.Category)
+		severityWeight *= basis.ScoreWeight()
+
+		if basis == RuleBasisGoogle && (rule.Result == RuleResultFail || rule.Result == RuleResultWarning) {
+			if previous, seen := googleIssues[rule.Key]; !seen || (previous.Result == RuleResultWarning && rule.Result == RuleResultFail) {
+				googleIssues[rule.Key] = rule
+			}
+		}
 
 		var earned float64
 		switch rule.Result {
@@ -51,7 +77,8 @@ func (s *SeoScore) Calculate(rules []AuditRule) {
 		case RuleResultFail:
 			s.FailedRules++
 			earned = 0
-			if rule.Severity == SeverityCritical {
+			// Only Google-based critical failures cap the overall score.
+			if rule.Severity == SeverityCritical && basis == RuleBasisGoogle {
 				s.CriticalIssues++
 			}
 		case RuleResultWarning:
@@ -88,6 +115,27 @@ func (s *SeoScore) Calculate(rules []AuditRule) {
 
 	if totalWeight > 0 {
 		s.Overall = weightedSum / totalWeight
+	}
+
+	// The ratio above counts every rule on every page, so a handful of Google
+	// problems among hundreds of passing checks barely moves it. Each distinct
+	// Google issue therefore also costs fixed points by severity; issues that
+	// Search Console reports cost 1.5x.
+	s.GooglePenalty = 0
+	for key, rule := range googleIssues {
+		points := googleIssuePenalty[rule.Severity]
+		if rule.Result == RuleResultWarning {
+			points /= 2
+		}
+		if SearchConsoleReport(key) != "" {
+			points *= searchConsolePenaltyFactor
+		}
+		s.GooglePenalty += points
+	}
+	s.GoogleIssues = len(googleIssues)
+	s.Overall -= s.GooglePenalty
+	if s.Overall < 0 {
+		s.Overall = 0
 	}
 
 	if s.CriticalIssues > 0 {

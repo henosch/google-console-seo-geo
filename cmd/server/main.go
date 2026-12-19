@@ -13,6 +13,7 @@ import (
 	"github.com/booltools/booltools-seo-crawler/internal/application/usecase"
 	"github.com/booltools/booltools-seo-crawler/internal/infrastructure/analyzer"
 	"github.com/booltools/booltools-seo-crawler/internal/infrastructure/crawler"
+	"github.com/booltools/booltools-seo-crawler/internal/infrastructure/pagespeed"
 	"github.com/booltools/booltools-seo-crawler/internal/infrastructure/persistence/sqlite"
 	"github.com/booltools/booltools-seo-crawler/internal/infrastructure/queue"
 )
@@ -37,11 +38,19 @@ func main() {
 	progressBroker := queue.NewProgressBroker()
 	workerPool := queue.NewWorkerPool(3, crawlJobRepo, pageAuditRepo, siteCrawler, siteAnalyzer, progressBroker)
 
+	// Optional PageSpeed Insights (Core Web Vitals); see seo-crawler.env.example.
+	pageSpeedClient := pagespeed.NewClientFromEnv()
+	workerPool.WithPageSpeed(pageSpeedClient)
+	pageSpeedGate := pagespeed.NewGateFromEnv(pageSpeedClient != nil)
+	if pageSpeedClient != nil {
+		log.Printf("PageSpeed Insights enabled")
+	}
+
 	startCrawl := usecase.NewStartCrawlUseCase(crawlJobRepo, workerPool)
 	getReport := usecase.NewGetReportUseCase(crawlJobRepo, pageAuditRepo)
 	getProgress := usecase.NewGetProgressUseCase(progressBroker)
 
-	router := api.NewRouter(startCrawl, getReport, getProgress)
+	router := api.NewRouter(startCrawl, getReport, getProgress, pageSpeedGate)
 
 	port := os.Getenv("PORT")
 	if port == "" {

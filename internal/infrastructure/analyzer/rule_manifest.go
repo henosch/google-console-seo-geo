@@ -7,9 +7,20 @@ type RuleInfo struct {
 	Category valueobject.Category `json:"category"`
 	Label    string              `json:"label"`
 	Severity string              `json:"severity"`
+	// Basis: "google", "rule_of_thumb" or "ai" (see valueobject.BasisOf).
+	Basis valueobject.RuleBasis `json:"basis"`
 }
 
+// AllRuleDefinitions returns every rule with its basis filled in.
 func AllRuleDefinitions() []RuleInfo {
+	definitions := ruleDefinitions()
+	for index := range definitions {
+		definitions[index].Basis = valueobject.BasisOf(definitions[index].Key, definitions[index].Category)
+	}
+	return definitions
+}
+
+func ruleDefinitions() []RuleInfo {
 	return []RuleInfo{
 		// On-Page SEO
 		{Key: "title_exists", Category: valueobject.CategoryOnPage, Label: "Page has a <title> tag", Severity: "critical"},
@@ -28,6 +39,7 @@ func AllRuleDefinitions() []RuleInfo {
 		{Key: "images_modern_format", Category: valueobject.CategoryOnPage, Label: "Images use WebP/AVIF format", Severity: "low"},
 		{Key: "images_lcp_not_lazy", Category: valueobject.CategoryOnPage, Label: "Likely LCP image is not lazy-loaded", Severity: "medium"},
 		{Key: "images_lazy_loading", Category: valueobject.CategoryOnPage, Label: "Below-fold images use lazy loading", Severity: "low"},
+		{Key: "favicon", Category: valueobject.CategoryOnPage, Label: "Favicon is declared and crawlable (48x48 px or larger)", Severity: "low"},
 
 		// Content
 		{Key: "content_word_count", Category: valueobject.CategoryContent, Label: "Page has sufficient word count", Severity: "medium"},
@@ -40,6 +52,9 @@ func AllRuleDefinitions() []RuleInfo {
 		{Key: "canonical_conflict", Category: valueobject.CategoryTechnical, Label: "No conflicting canonical tags", Severity: "high"},
 		{Key: "meta_robots_noindex", Category: valueobject.CategoryTechnical, Label: "Page has a noindex directive", Severity: "info"},
 		{Key: "meta_robots_conflict", Category: valueobject.CategoryTechnical, Label: "No conflicting robots directives", Severity: "high"},
+		{Key: "robots_nosnippet", Category: valueobject.CategoryTechnical, Label: "No nosnippet / max-snippet blocks snippets and AI Overviews", Severity: "high"},
+		{Key: "js_dependent_content", Category: valueobject.CategoryTechnical, Label: "Content is in the HTML, not only created by JavaScript", Severity: "medium"},
+		{Key: "soft_404", Category: valueobject.CategoryTechnical, Label: "Missing pages answer 404 (no soft 404)", Severity: "medium"},
 		{Key: "http_status_ok", Category: valueobject.CategoryTechnical, Label: "Page returns HTTP 200 status", Severity: "critical"},
 		{Key: "crawl_depth", Category: valueobject.CategoryTechnical, Label: "Page crawl depth is reasonable", Severity: "medium"},
 		{Key: "pagination_rel_tags", Category: valueobject.CategoryTechnical, Label: "Pagination uses rel=next/prev", Severity: "low"},
@@ -57,6 +72,7 @@ func AllRuleDefinitions() []RuleInfo {
 		{Key: "sitemap_broken_urls", Category: valueobject.CategoryTechnical, Label: "No broken URLs in sitemap", Severity: "high"},
 		{Key: "sitemap_redirect_urls", Category: valueobject.CategoryTechnical, Label: "No redirect URLs in sitemap", Severity: "medium"},
 		{Key: "sitemap_robots_conflict", Category: valueobject.CategoryTechnical, Label: "No sitemap/robots.txt conflicts", Severity: "high"},
+		{Key: "sitemap_noindex_urls", Category: valueobject.CategoryTechnical, Label: "Sitemap URLs are not marked noindex", Severity: "high"},
 		{Key: "sitemap_image", Category: valueobject.CategoryTechnical, Label: "Sitemap includes image entries", Severity: "low"},
 		{Key: "sitemap_video", Category: valueobject.CategoryTechnical, Label: "Sitemap includes video entries", Severity: "info"},
 		{Key: "redirect_chains", Category: valueobject.CategoryTechnical, Label: "No redirect chains detected", Severity: "medium"},
@@ -66,6 +82,7 @@ func AllRuleDefinitions() []RuleInfo {
 		{Key: "internal_links_present", Category: valueobject.CategoryLinks, Label: "Page has internal links", Severity: "medium"},
 		{Key: "internal_links_count", Category: valueobject.CategoryLinks, Label: "Internal link count is reasonable", Severity: "low"},
 		{Key: "internal_links_anchor_text", Category: valueobject.CategoryLinks, Label: "Internal links have descriptive anchor text", Severity: "low"},
+		{Key: "links_index_file", Category: valueobject.CategoryLinks, Label: "Internal links do not point to index.html / index.php", Severity: "low"},
 		{Key: "external_links_rel", Category: valueobject.CategoryLinks, Label: "External links have rel attributes", Severity: "medium"},
 		{Key: "broken_internal_links", Category: valueobject.CategoryLinks, Label: "No broken internal links", Severity: "high"},
 		{Key: "broken_external_links", Category: valueobject.CategoryLinks, Label: "No broken external links", Severity: "medium"},
@@ -81,6 +98,9 @@ func AllRuleDefinitions() []RuleInfo {
 		{Key: "total_requests", Category: valueobject.CategoryPerformance, Label: "Total requests are optimized", Severity: "medium"},
 		{Key: "cache_headers", Category: valueobject.CategoryPerformance, Label: "Cache headers are configured", Severity: "low"},
 		{Key: "images_fetchpriority", Category: valueobject.CategoryPerformance, Label: "fetchpriority=high is used sparingly", Severity: "low"},
+		{Key: "cwv_lcp", Category: valueobject.CategoryPerformance, Label: "Largest Contentful Paint is good (PageSpeed Insights)", Severity: "high"},
+		{Key: "cwv_inp", Category: valueobject.CategoryPerformance, Label: "Interaction to Next Paint is good (PageSpeed Insights)", Severity: "high"},
+		{Key: "cwv_cls", Category: valueobject.CategoryPerformance, Label: "Cumulative Layout Shift is good (PageSpeed Insights)", Severity: "medium"},
 		{Key: "broken_scripts", Category: valueobject.CategoryPerformance, Label: "All script files are reachable", Severity: "high"},
 		{Key: "broken_stylesheets", Category: valueobject.CategoryPerformance, Label: "All CSS files are reachable", Severity: "high"},
 		{Key: "broken_images", Category: valueobject.CategoryPerformance, Label: "All images are reachable", Severity: "medium"},
@@ -91,6 +111,8 @@ func AllRuleDefinitions() []RuleInfo {
 		{Key: "jsonld_breadcrumb", Category: valueobject.CategoryStructuredData, Label: "BreadcrumbList schema is present", Severity: "low"},
 		{Key: "jsonld_duplicate_types", Category: valueobject.CategoryStructuredData, Label: "No duplicate JSON-LD types on page", Severity: "high"},
 		{Key: "jsonld_aggregate_rating", Category: valueobject.CategoryStructuredData, Label: "AggregateRating reflects real reviews", Severity: "high"},
+		{Key: "jsonld_required_properties", Category: valueobject.CategoryStructuredData, Label: "Structured data has the properties Google requires for rich results", Severity: "high"},
+		{Key: "site_name_schema", Category: valueobject.CategoryStructuredData, Label: "Homepage declares the site name (WebSite schema)", Severity: "low"},
 
 		// Security
 		{Key: "uses_https", Category: valueobject.CategorySecurity, Label: "Page uses HTTPS", Severity: "critical"},
@@ -127,6 +149,9 @@ func AllRuleDefinitions() []RuleInfo {
 		// Mobile
 		{Key: "mobile_viewport", Category: valueobject.CategoryMobile, Label: "Viewport meta tag exists", Severity: "critical"},
 		{Key: "mobile_viewport_config", Category: valueobject.CategoryMobile, Label: "Viewport uses device-width config", Severity: "medium"},
+		{Key: "mobile_zoom_allowed", Category: valueobject.CategoryMobile, Label: "Viewport allows zooming", Severity: "low"},
+		{Key: "mobile_font_size", Category: valueobject.CategoryMobile, Label: "Base font size is at least 12px (readability)", Severity: "low"},
+		{Key: "mobile_tap_targets", Category: valueobject.CategoryMobile, Label: "Touch targets are large enough (PageSpeed Insights)", Severity: "low"},
 
 		// URL Structure
 		{Key: "url_lowercase", Category: valueobject.CategoryURLStructure, Label: "URL uses lowercase", Severity: "low"},
@@ -223,5 +248,11 @@ func AllRuleDefinitions() []RuleInfo {
 		{Key: "analytics_duplicate_tag", Category: valueobject.CategoryAnalytics, Label: "Google tag is not loaded twice", Severity: "medium"},
 		{Key: "analytics_async", Category: valueobject.CategoryAnalytics, Label: "Tracking scripts load asynchronously", Severity: "low"},
 		{Key: "analytics_consent_banner", Category: valueobject.CategoryAnalytics, Label: "Cookie-based tracking has a consent banner", Severity: "high"},
+
+		// Bing & Copilot
+		{Key: "bing_sitemap_in_robots", Category: valueobject.CategoryBing, Label: "robots.txt references the sitemap for Bing", Severity: "medium"},
+		{Key: "bing_sitemap_lastmod", Category: valueobject.CategoryBing, Label: "Sitemap entries have lastmod dates", Severity: "medium"},
+		{Key: "bing_copilot_snippet", Category: valueobject.CategoryBing, Label: "No noarchive/nocache limits use in Copilot answers", Severity: "high"},
+		{Key: "bing_webmaster_verification", Category: valueobject.CategoryBing, Label: "Site is verified in Bing Webmaster Tools", Severity: "low"},
 	}
 }

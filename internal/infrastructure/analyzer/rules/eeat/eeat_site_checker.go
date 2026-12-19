@@ -21,13 +21,6 @@ var contactPatterns = []string{
 	"/kontakt", "/contatti",
 }
 
-var privacyPatterns = []string{
-	"/privacy", "/privacy-policy",
-	"/privacidade", "/politica-de-privacidade", "/politicas-de-privacidade",
-	"/privacidad", "/politica-de-privacidad",
-	"/confidentialite", "/datenschutz", "/informativa-privacy",
-}
-
 var termsPatterns = []string{
 	"/terms", "/tos", "/terms-of-service", "/terms-of-use",
 	"/termos", "/termos-de-uso", "/termos-de-servico",
@@ -50,7 +43,6 @@ func (c *EEATSiteChecker) Check(result crawler.CrawlResult) []valueobject.AuditR
 
 	hasAbout := false
 	hasContact := false
-	hasPrivacy := false
 	hasTerms := false
 	foundAnchors := make(map[string]bool)
 
@@ -60,9 +52,6 @@ func (c *EEATSiteChecker) Check(result crawler.CrawlResult) []valueobject.AuditR
 		}
 		if matchesAnyPattern(page.URL, contactPatterns) {
 			hasContact = true
-		}
-		if matchesAnyPattern(page.URL, privacyPatterns) {
-			hasPrivacy = true
 		}
 		if matchesAnyPattern(page.URL, termsPatterns) {
 			hasTerms = true
@@ -114,12 +103,12 @@ func (c *EEATSiteChecker) Check(result crawler.CrawlResult) []valueobject.AuditR
 	rules = append(rules, contactRule)
 
 	privacyRule := valueobject.NewAuditRule("eeat_privacy_policy", valueobject.CategoryEEAT, valueobject.SeverityMedium)
-	if hasPrivacy {
-		privacyRule.Pass("Privacy Policy page exists")
+	if privacyPage, how := FindPrivacyPolicyPage(result.Pages); privacyPage != nil {
+		privacyRule.Pass("Privacy Policy found (" + how + "): " + privacyPage.URL)
 	} else {
 		privacyRule.Warn(
 			"No Privacy Policy page found",
-			"Create a Privacy Policy page (/privacy or /privacy-policy) as required by most privacy regulations.",
+			"Create a Privacy Policy page (e.g. /privacy or /datenschutz) as required by most privacy regulations, or give the legal-notice page a heading such as \"Impressum & Datenschutz\" and link it as \"Datenschutz\" from every page.",
 		)
 	}
 	rules = append(rules, privacyRule)

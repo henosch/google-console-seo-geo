@@ -19,6 +19,9 @@ type Issue = {
   recommendation: string;
   affectedUrl?: string;
   details?: string;
+  basis?: string;
+  basisLabel?: string;
+  searchConsole?: string;
 };
 
 type ChangeItem = {
@@ -26,6 +29,8 @@ type ChangeItem = {
   severity: string;
   issue: string;
   recommendation: string;
+  basis?: string;
+  basisLabel?: string;
 };
 
 type LinkChangeItem = {
@@ -78,6 +83,10 @@ type ReportData = {
   }[];
   issuesBySeverity: Record<string, Issue[]>;
   linksToChange: LinkChangeItem[];
+  coreWebVitals?: {
+    measured: boolean;
+    metrics: { key: string; result: string; message: string; details?: string }[];
+  };
   summary: {
     totalPages: number;
     totalIssues: number;
@@ -138,6 +147,21 @@ let geoGrade = 'F';
 let geoPassedRules = 0;
 let geoTotalRules = 0;
 let linksToChange: LinkChangeItem[] = [];
+let googleIssueCount = 0;
+let cwvMeasured = false;
+let cwvTiles: { key: string; name: string; value: string; result: string; note: string }[] = [];
+const cwvOrder = ['cwv_lcp', 'cwv_inp', 'cwv_cls'];
+const cwvNames: Record<string, string> = {
+  cwv_lcp: 'LCP · Largest Contentful Paint',
+  cwv_inp: 'INP · Interaction to Next Paint',
+  cwv_cls: 'CLS · Cumulative Layout Shift',
+};
+let otherIssueCount = 0;
+let searchConsoleIssueCount = 0;
+let searchConsoleReports: { report: string; count: number }[] = [];
+// Distinct findings per severity (the list shows one entry per rule).
+const severityCounts: Record<string, number> = { critical: 0, high: 0, medium: 0, low: 0 };
+let googleSeverityCounts: Record<string, number> = { critical: 0, high: 0, medium: 0, low: 0 };
 const hasPartialData = report && (report.pages?.length > 0);
 
 if (report && (isCompleted || hasPartialData)) {
@@ -158,6 +182,19 @@ if (report && (isCompleted || hasPartialData)) {
   geoPassedRules = report.geoScore?.passedRules ?? 0;
   geoTotalRules = report.geoScore?.totalRules ?? 0;
   linksToChange = report.linksToChange || [];
+  cwvMeasured = report.coreWebVitals?.measured ?? false;
+  cwvTiles = (report.coreWebVitals?.metrics || []).map((metric) => {
+    const lines = (metric.details || '').split('\n');
+    const value = lines[0]?.includes(': ') ? lines[0].split(': ').slice(1).join(': ') : '—';
+    const source = (lines.find((line) => line.startsWith('Source: ')) || '').replace('Source: ', '');
+    return {
+      key: metric.key,
+      name: cwvNames[metric.key] || metric.key,
+      value: metric.result === 'skipped' ? '—' : value,
+      result: metric.result,
+      note: metric.result === 'skipped' ? 'no real-user data' : source,
+    };
+  }).sort((a, b) => cwvOrder.indexOf(a.key) - cwvOrder.indexOf(b.key));
 
   const issuesBySeverity = report.issuesBySeverity || {};
   const allIssues: Issue[] = Object.values(issuesBySeverity).flat();
@@ -183,9 +220,27 @@ if (report && (isCompleted || hasPartialData)) {
   }));
 
   categoryGroups.sort((a, b) => b.issues.length - a.issues.length);
+
+  // Distinct rules per basis (the report lists one entry per rule).
+  const issueByRule = new Map<string, Issue>();
+  for (const issue of allIssues) if (!issueByRule.has(issue.ruleKey)) issueByRule.set(issue.ruleKey, issue);
+  const distinctIssues = [...issueByRule.values()];
+  googleIssueCount = distinctIssues.filter((issue) => issue.basis === 'google').length;
+  otherIssueCount = distinctIssues.length - googleIssueCount;
+  searchConsoleIssueCount = distinctIssues.filter((issue) => issue.searchConsole).length;
+  for (const issue of distinctIssues) {
+    if (issue.severity in severityCounts) severityCounts[issue.severity]++;
+    if (issue.basis === 'google' && issue.severity in googleSeverityCounts) googleSeverityCounts[issue.severity]++;
+  }
+  const reportCounts = new Map<string, number>();
+  for (const issue of distinctIssues) {
+    if (issue.searchConsole) reportCounts.set(issue.searchConsole, (reportCounts.get(issue.searchConsole) || 0) + 1);
+  }
+  searchConsoleReports = [...reportCounts.entries()].map(([report, count]) => ({ report, count }))
+    .sort((a, b) => a.report.localeCompare(b.report));
 }
 
-const seoSubtitle = `${seoPassedRules} of ${seoTotalRules} checks passed`;
+const seoSubtitle = `${seoPassedRules} of ${seoTotalRules} checks passed · ${googleIssueCount} Google issue${googleIssueCount === 1 ? '' : 's'}`;
 const geoSubtitle = `${geoPassedRules} of ${geoTotalRules} checks passed`;
 ---
 
@@ -224,10 +279,12 @@ const geoSubtitle = `${geoPassedRules} of ${geoTotalRules} checks passed`;
             <>
               <span class="sep">/</span>
               <span class="summary-badges">
-                {summaryCritical > 0 && <span class="summary-badge badge-critical">{summaryCritical} critical</span>}
-                {summaryHigh > 0 && <span class="summary-badge badge-high">{summaryHigh} high</span>}
-                {summaryMedium > 0 && <span class="summary-badge badge-medium">{summaryMedium} medium</span>}
-                {summaryLow > 0 && <span class="summary-badge badge-low">{summaryLow} low</span>}
+                {(['critical', 'high', 'medium', 'low'] as const).map((severity) => severityCounts[severity] > 0 && (
+                  <button type="button" class={`summary-badge badge-${severity}`} data-severity-filter={severity}
+                    title={`Show only ${severity} findings (${googleSeverityCounts[severity]} of them Google)`}>
+                    {severityCounts[severity]} {severity}
+                  </button>
+                ))}
               </span>
             </>
           )}
@@ -251,8 +308,71 @@ const geoSubtitle = `${geoPassedRules} of ${geoTotalRules} checks passed`;
         </div>
       )}
 
+      {isCompleted && (
+        <section class="cwv-section">
+          <div class="cwv-head">
+            <h2 class="section-title">Core Web Vitals</h2>
+            {cwvMeasured
+              ? <span class="cwv-badge cwv-badge-on">Measured with PageSpeed Insights · mobile</span>
+              : <span class="cwv-badge cwv-badge-off">Not measured</span>}
+          </div>
+          {cwvMeasured ? (
+            <div class="cwv-grid">
+              {cwvTiles.map((tile) => (
+                <div class={`cwv-tile cwv-${tile.result}`}>
+                  <span class="cwv-name">{tile.name}</span>
+                  <span class="cwv-value">{tile.value}</span>
+                  <span class="cwv-note">{tile.note}</span>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p class="cwv-off">This crawl ran without PageSpeed Insights, so LCP, INP and CLS were not measured. The other performance checks (page size, response time, render-blocking resources) ran as usual.</p>
+          )}
+        </section>
+      )}
+
       <section class="section">
         <h2 class="section-title">Issues by Category{isInProgress ? ' (updating...)' : ''}</h2>
+        {categoryGroups.length > 0 && (
+          <div class="basis-toolbar">
+            <div class="basis-filter" role="group" aria-label="Filter findings">
+              <button type="button" class="basis-btn active" data-basis-filter="all">All findings ({googleIssueCount + otherIssueCount})</button>
+              <button type="button" class="basis-btn" data-basis-filter="google">Google only ({googleIssueCount})</button>
+              <button type="button" class="basis-btn basis-btn-gsc" data-basis-filter="gsc">Search Console ({searchConsoleIssueCount})</button>
+            </div>
+            <div class="severity-filter" role="group" aria-label="Filter by severity">
+              {(['critical', 'high', 'medium', 'low'] as const).map((severity) => severityCounts[severity] > 0 && (
+                <button type="button" class={`summary-badge badge-${severity}`} data-severity-filter={severity}>
+                  {severityCounts[severity]} {severity}
+                </button>
+              ))}
+            </div>
+            <div class="basis-select" role="group" aria-label="Select for export">
+              <span class="basis-select-label">Export:</span>
+              <button type="button" class="basis-link" data-basis-select="all">all</button>
+              <button type="button" class="basis-link" data-basis-select="google">Google</button>
+              <button type="button" class="basis-link" data-basis-select="gsc">Search Console</button>
+              <button type="button" class="basis-link" data-basis-select="none">none</button>
+            </div>
+            <p class="basis-hint">Google findings are based on Google documentation and cost fixed points in the SEO score (high 6, medium 3, low 1); Search Console findings are problems Google Search Console reports and cost 1.5x. Rules of thumb are common SEO practice that Google does not require. Click a severity to show only those findings; all findings are selected for export.</p>
+            <p class="filter-empty" hidden>No findings match this filter.</p>
+          </div>
+        )}
+        {searchConsoleReports.length > 0 && (
+          <div class="gsc-card">
+            <div class="gsc-card-head">
+              <span class="gsc-card-title">What Google Search Console will report</span>
+              <button type="button" class="basis-link" data-basis-filter="gsc">show these findings</button>
+            </div>
+            <ul class="gsc-list">
+              {searchConsoleReports.map((entry) => (
+                <li><span class="gsc-report-name">{entry.report}</span><span class="gsc-count">{entry.count}</span></li>
+              ))}
+            </ul>
+            <p class="gsc-note">The crawler has no access to your Search Console; it finds the causes of these reports so you can fix them before Google lists them. Each finding below says how to fix it.</p>
+          </div>
+        )}
         {categoryGroups.map((group) => (
           <AuditCategory
             category={group.key}
@@ -284,6 +404,9 @@ const geoSubtitle = `${geoPassedRules} of ${geoTotalRules} checks passed`;
                         <span class={`dot dot-${change.severity}`} />
                         <span class="change-msg">{change.issue}</span>
                         <span class="change-cat">{change.category}</span>
+                        {change.basisLabel && (
+                          <span class={`change-basis change-basis-${change.basis}`}>{change.basisLabel}</span>
+                        )}
                       </div>
                       <p class="change-rec">{change.recommendation}</p>
                     </div>
@@ -312,6 +435,63 @@ const geoSubtitle = `${geoPassedRules} of ${geoTotalRules} checks passed`;
       </div>
 
       <script>
+        // Filters: basis (all / Google / Search Console) and severity combine.
+        let basisFilter = 'all';
+        let severityFilter = '';
+        function matchesBasis(element: HTMLElement): boolean {
+          if (basisFilter === 'google') return element.dataset.basis === 'google';
+          if (basisFilter === 'gsc') return element.dataset.searchConsole === 'yes';
+          return true;
+        }
+        function applyFilters(): void {
+          const filtered = basisFilter !== 'all' || severityFilter !== '';
+          let visibleTotal = 0;
+          document.querySelectorAll<HTMLDetailsElement>('details.category').forEach((category) => {
+            let visible = 0;
+            category.querySelectorAll<HTMLElement>('.issue[data-basis]').forEach((issue) => {
+              const show = matchesBasis(issue) && (!severityFilter || issue.dataset.severity === severityFilter);
+              issue.hidden = !show;
+              if (show) visible++;
+            });
+            category.hidden = visible === 0;
+            if (filtered && visible > 0) category.open = true;
+            visibleTotal += visible;
+          });
+          document.querySelectorAll('[data-basis-filter]').forEach((button) =>
+            button.classList.toggle('active', (button as HTMLElement).dataset.basisFilter === basisFilter));
+          document.querySelectorAll('[data-severity-filter]').forEach((button) =>
+            button.classList.toggle('active', (button as HTMLElement).dataset.severityFilter === severityFilter));
+          const empty = document.querySelector<HTMLElement>('.filter-empty');
+          if (empty) empty.hidden = visibleTotal > 0;
+        }
+        document.querySelectorAll<HTMLButtonElement>('[data-basis-filter]').forEach((button) => {
+          button.addEventListener('click', () => {
+            basisFilter = button.dataset.basisFilter || 'all';
+            applyFilters();
+            if (button.closest('.gsc-card')) document.querySelector('.basis-toolbar')?.scrollIntoView({ behavior: 'smooth' });
+          });
+        });
+        document.querySelectorAll<HTMLButtonElement>('[data-severity-filter]').forEach((button) => {
+          button.addEventListener('click', () => {
+            const severity = button.dataset.severityFilter || '';
+            severityFilter = severityFilter === severity ? '' : severity;
+            applyFilters();
+            if (button.closest('.summary-badges')) document.querySelector('.basis-toolbar')?.scrollIntoView({ behavior: 'smooth' });
+          });
+        });
+
+        // Export selection shortcuts.
+        document.querySelectorAll<HTMLButtonElement>('[data-basis-select]').forEach((button) => {
+          button.addEventListener('click', () => {
+            const mode = button.dataset.basisSelect;
+            document.querySelectorAll<HTMLInputElement>('.rule-exclude-checkbox').forEach((checkbox) => {
+              checkbox.checked = mode === 'all'
+                || (mode === 'google' && checkbox.dataset.basis === 'google')
+                || (mode === 'gsc' && checkbox.dataset.searchConsole === 'yes');
+            });
+          });
+        });
+
         function getExcludedRuleKeys(): string[] {
           const unchecked = document.querySelectorAll<HTMLInputElement>('.rule-exclude-checkbox:not(:checked)');
           return Array.from(unchecked).map((checkbox) => checkbox.dataset.ruleKey).filter(Boolean) as string[];
@@ -439,6 +619,8 @@ const geoSubtitle = `${geoPassedRules} of ${geoTotalRules} checks passed`;
   }
 
   .summary-badge {
+    border: 1px solid transparent;
+    cursor: pointer;
     padding: 0.15rem 0.5rem;
     border-radius: 999px;
     font-size: 0.7rem;
@@ -450,6 +632,24 @@ const geoSubtitle = `${geoPassedRules} of ${geoTotalRules} checks passed`;
   .badge-high { background: rgba(249, 115, 22, 0.1); color: var(--orange); }
   .badge-medium { background: var(--yellow-bg); color: var(--yellow); }
   .badge-low { background: var(--blue-bg); color: var(--blue); }
+  .summary-badge:hover { border-color: currentColor; }
+  .summary-badge.active { border-color: currentColor; box-shadow: 0 0 0 1px currentColor; }
+  .severity-filter { display: inline-flex; gap: 0.35rem; flex-wrap: wrap; align-items: center; }
+  .basis-btn-gsc.active { color: #fff !important; background: var(--green) !important; }
+  .filter-empty { font-size: 0.8rem; color: var(--text-muted); margin: 0.25rem 0 0; flex-basis: 100%; }
+  .gsc-card {
+    border: 1px solid var(--green);
+    background: var(--green-bg);
+    border-radius: var(--radius-lg);
+    padding: 0.8rem 1rem;
+    margin-bottom: 0.75rem;
+  }
+  .gsc-card-head { display: flex; justify-content: space-between; align-items: baseline; gap: 0.5rem; flex-wrap: wrap; }
+  .gsc-card-title { font-size: 0.85rem; font-weight: 600; color: var(--green); }
+  .gsc-list { list-style: none; margin: 0.5rem 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 0.25rem 1rem; }
+  .gsc-list li { display: flex; justify-content: space-between; gap: 0.5rem; font-size: 0.78rem; color: var(--text); }
+  .gsc-count { font-family: var(--mono); color: var(--green); }
+  .gsc-note { margin: 0; font-size: 0.72rem; color: var(--text-secondary); }
 
   .sep {
     color: var(--text-muted);
@@ -466,6 +666,40 @@ const geoSubtitle = `${geoPassedRules} of ${geoTotalRules} checks passed`;
   .section {
     margin-bottom: 2rem;
   }
+
+  .cwv-section { margin-bottom: 2rem; }
+  .cwv-head { display: flex; align-items: baseline; gap: 0.6rem; flex-wrap: wrap; }
+  .cwv-head .section-title { margin-bottom: 0.6rem; }
+  .cwv-badge {
+    font-size: 0.68rem;
+    font-weight: 600;
+    padding: 0.1rem 0.45rem;
+    border-radius: 999px;
+    border: 1px solid currentColor;
+  }
+  .cwv-badge-on { color: var(--green); background: var(--green-bg); }
+  .cwv-badge-off { color: var(--text-muted); }
+  .cwv-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 0.75rem; }
+  .cwv-tile {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--text-muted);
+    border-radius: var(--radius-lg);
+    padding: 0.75rem 0.9rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+  }
+  .cwv-pass { border-left-color: var(--green); }
+  .cwv-warning { border-left-color: var(--yellow); }
+  .cwv-fail { border-left-color: var(--red); }
+  .cwv-name { font-size: 0.7rem; color: var(--text-secondary); }
+  .cwv-value { font-size: 1.35rem; font-weight: 700; letter-spacing: -0.02em; }
+  .cwv-pass .cwv-value { color: var(--green); }
+  .cwv-warning .cwv-value { color: var(--yellow); }
+  .cwv-fail .cwv-value { color: var(--red); }
+  .cwv-note { font-size: 0.68rem; color: var(--text-muted); line-height: 1.4; }
+  .cwv-off { font-size: 0.8rem; color: var(--text-muted); margin: 0; }
 
   .section-title {
     font-size: 0.95rem;
@@ -625,6 +859,52 @@ const geoSubtitle = `${geoPassedRules} of ${geoTotalRules} checks passed`;
     text-transform: uppercase;
     letter-spacing: 0.04em;
   }
+
+  :global(.issue[hidden]), :global(details.category[hidden]) { display: none !important; }
+
+  .basis-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1rem;
+    margin-bottom: 0.75rem;
+  }
+  .basis-filter { display: inline-flex; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+  .basis-btn {
+    font: inherit;
+    font-size: 0.75rem;
+    padding: 0.3rem 0.7rem;
+    background: transparent;
+    color: var(--text-secondary);
+    border: none;
+    cursor: pointer;
+  }
+  .basis-btn + .basis-btn { border-left: 1px solid var(--border); }
+  .basis-btn.active { background: var(--green-bg); color: var(--green); font-weight: 600; }
+  .basis-select { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.72rem; color: var(--text-muted); }
+  .basis-link {
+    font: inherit;
+    background: none;
+    border: none;
+    padding: 0;
+    color: var(--accent-hover);
+    cursor: pointer;
+    text-decoration: underline;
+  }
+  .basis-hint { flex-basis: 100%; margin: 0; font-size: 0.72rem; color: var(--text-muted); }
+
+  .change-basis {
+    font-size: 0.6rem;
+    font-weight: 600;
+    padding: 0.05rem 0.3rem;
+    border-radius: 3px;
+    border: 1px solid currentColor;
+    white-space: nowrap;
+  }
+  .change-basis-google { color: var(--green); background: var(--green-bg); }
+  .change-basis-rule_of_thumb { color: var(--text-muted); }
+  .change-basis-ai { color: var(--accent-hover); }
+  .change-basis-bing { color: var(--blue); background: var(--blue-bg); }
 
   .change-rec {
     font-size: 0.75rem;

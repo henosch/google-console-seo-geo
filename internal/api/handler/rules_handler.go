@@ -23,6 +23,9 @@ type RuleResponse struct {
 	Key      string `json:"key"`
 	Label    string `json:"label"`
 	Severity string `json:"severity"`
+	Basis    string `json:"basis"`
+	// SearchConsole names the Search Console report that shows this problem.
+	SearchConsole string `json:"searchConsole,omitempty"`
 }
 
 type RulesListResponse struct {
@@ -59,6 +62,7 @@ func (h *RulesHandler) ListRules(writer http.ResponseWriter, request *http.Reque
 		valueobject.CategoryAgentReadiness,
 		valueobject.CategoryAds,
 		valueobject.CategoryAnalytics,
+		valueobject.CategoryBing,
 	}
 	// Append any category added later so it is never silently dropped.
 	listed := make(map[valueobject.Category]bool, len(categoryOrder))
@@ -74,9 +78,11 @@ func (h *RulesHandler) ListRules(writer http.ResponseWriter, request *http.Reque
 	grouped := make(map[valueobject.Category][]RuleResponse)
 	for _, definition := range definitions {
 		grouped[definition.Category] = append(grouped[definition.Category], RuleResponse{
-			Key:      definition.Key,
-			Label:    definition.Label,
-			Severity: definition.Severity,
+			Key:           definition.Key,
+			Label:         definition.Label,
+			Severity:      definition.Severity,
+			Basis:         string(definition.Basis),
+			SearchConsole: valueobject.SearchConsoleReport(definition.Key),
 		})
 	}
 

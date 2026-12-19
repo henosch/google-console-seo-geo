@@ -3,7 +3,9 @@ package queue
 import (
 	"context"
 	"fmt"
+	"github.com/booltools/booltools-seo-crawler/internal/infrastructure/pagespeed"
 	"log"
+	"strings"
 	"sync"
 	"time"
 
@@ -28,6 +30,29 @@ type WorkerPool struct {
 	siteCrawler    *crawler.SiteCrawler
 	siteAnalyzer   *analyzer.SiteAnalyzer
 	progressBroker *ProgressBroker
+	pageSpeed      *pagespeed.Client
+}
+
+// WithPageSpeed sets the PageSpeed client used for jobs with UsePageSpeed.
+func (wp *WorkerPool) WithPageSpeed(client *pagespeed.Client) *WorkerPool {
+	wp.pageSpeed = client
+	return wp
+}
+
+// pageSpeedWanted: the job may use PageSpeed and a Core Web Vitals rule is selected.
+func pageSpeedWanted(job *entity.CrawlJob) bool {
+	if !job.UsePageSpeed {
+		return false
+	}
+	if len(job.SelectedRules) == 0 {
+		return true
+	}
+	for _, key := range job.SelectedRules {
+		if strings.HasPrefix(key, "cwv_") {
+			return true
+		}
+	}
+	return false
 }
 
 func NewWorkerPool(
@@ -222,6 +247,9 @@ func (wp *WorkerPool) processJob(workerID int, job *entity.CrawlJob) {
 func (wp *WorkerPool) analyzeSiteWithProgress(job *entity.CrawlJob, crawlResult *crawler.CrawlResult, issuesFound int) []valueobject.AuditRule {
 	progress := crawler.NewWorkProgress()
 	crawlResult.Progress = progress
+	if wp.pageSpeed != nil && pageSpeedWanted(job) {
+		crawlResult.PageSpeed = wp.pageSpeed
+	}
 	if crawlResult.URLStatusCache != nil {
 		crawlResult.URLStatusCache.WithProgress(progress)
 	}

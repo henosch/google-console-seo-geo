@@ -38,6 +38,7 @@ func (uc *StartCrawlUseCase) Execute(ctx context.Context, request dto.CrawlReque
 		OnlyURLs:       request.OnlyURLs,
 		ExcludeNoindex: request.ExcludeNoindex,
 		URLMapper:      request.URLMapper,
+		UsePageSpeed:   request.UsePageSpeed,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("failed to create crawl job: %w", err)

@@ -84,6 +84,7 @@ func (c *SitemapChecker) Check(result crawler.CrawlResult) []valueobject.AuditRu
 	c.checkCrawledPageCoverage(allURLs, result, &rules)
 	c.checkSitemapURLsReachable(allURLs, result, &rules)
 	c.checkSitemapURLsNotBlocked(allURLs, result, &rules)
+	c.checkSitemapURLsIndexable(allURLs, result, &rules)
 	c.checkImageSitemap(result.SitemapXML, &rules)
 	c.checkVideoSitemap(result.SitemapXML, result, &rules)
 
@@ -254,8 +255,8 @@ func (c *SitemapChecker) checkSitemapURLsReachable(urls []sitemapURL, result cra
 	for urlToCheck, statusResult := range statusResults {
 		if statusResult.Error != nil {
 			brokenCount++
-			brokenExamples = append(brokenExamples, urlToCheck+" (connection error)")
-		} else if statusResult.StatusCode >= 400 {
+			brokenExamples = append(brokenExamples, urlToCheck+" ("+crawler.DescribeError(statusResult.Error)+")")
+		} else if statusResult.StatusCode >= 400 && !statusResult.BotChallenge {
 			brokenCount++
 			brokenExamples = append(brokenExamples, fmt.Sprintf("%s (HTTP %d)", urlToCheck, statusResult.StatusCode))
 		} else if statusResult.StatusCode >= 300 {
@@ -334,6 +335,51 @@ func (c *SitemapChecker) checkSitemapURLsNotBlocked(urls []sitemapURL, result cr
 		blockedRule.Pass("No sitemap URLs are blocked by robots.txt")
 	}
 	*rules = append(*rules, blockedRule)
+}
+
+// checkSitemapURLsIndexable finds crawled sitemap URLs that say noindex
+// (meta robots or X-Robots-Tag): Search Console reports them as "Submitted URL
+// marked 'noindex'".
+func (c *SitemapChecker) checkSitemapURLsIndexable(urls []sitemapURL, result crawler.CrawlResult, rules *[]valueobject.AuditRule) {
+	if len(urls) == 0 {
+		return
+	}
+	pagesByURL := make(map[string]crawler.PageData, len(result.Pages))
+	for _, page := range result.Pages {
+		pagesByURL[strings.TrimSuffix(page.URL, "/")] = page
+	}
+	rule := valueobject.NewAuditRule("sitemap_noindex_urls", valueobject.CategoryTechnical, valueobject.SeverityHigh)
+	var noindexURLs []string
+	checked := 0
+	for _, entry := range urls {
+		page, ok := pagesByURL[strings.TrimSuffix(entry.Loc, "/")]
+		if !ok {
+			continue
+		}
+		checked++
+		for _, directive := range crawler.RobotsDirectives(page, "googlebot") {
+			if directive == "noindex" || directive == "none" {
+				noindexURLs = append(noindexURLs, entry.Loc)
+				break
+			}
+		}
+	}
+	if checked == 0 {
+		return
+	}
+	if len(noindexURLs) > 0 {
+		rule.Fail(
+			fmt.Sprintf("%d sitemap URL(s) are marked noindex", len(noindexURLs)),
+			"A sitemap tells Google \"please index this\", noindex says the opposite. Remove noindex from pages that should be found, or take the URLs out of the sitemap.",
+		)
+		if len(noindexURLs) > 20 {
+			noindexURLs = append(noindexURLs[:20], fmt.Sprintf("… and %d more", len(noindexURLs)-20))
+		}
+		rule.WithDetails(strings.Join(noindexURLs, "\n"))
+	} else {
+		rule.Pass(fmt.Sprintf("None of the %d crawled sitemap URLs is marked noindex", checked))
+	}
+	*rules = append(*rules, rule)
 }
 
 func (c *SitemapChecker) checkImageSitemap(content string, rules *[]valueobject.AuditRule) {

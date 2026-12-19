@@ -1,5 +1,5 @@
 # Booltools SEO Crawler - robots.txt
-# https://booltools.github.io/booltools-seo-crawler/
+# https://henosch.github.io/google-console-seo-geo/
 
 User-agent: *
 Allow: /
@@ -27,4 +27,4 @@ Disallow: /
 User-agent: CCBot
 Disallow: /
 
-Sitemap: https://booltools.github.io/booltools-seo-crawler/sitemap.xml
+Sitemap: https://henosch.github.io/google-console-seo-geo/sitemap.xml

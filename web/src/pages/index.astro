@@ -3,35 +3,47 @@ import Layout from '../layouts/Layout.astro';
 import DomainInput from '../components/DomainInput.astro';
 ---
 
-<Layout title="Free SEO & GEO Crawler — Audit Any Domain" description="Free open-source SEO and GEO audit tool. Analyze any website for 200+ checks including AI search readiness, technical SEO, performance, structured data, and more.">
+<Layout title="Free SEO & GEO Crawler — Audit Any Domain" description="Free open-source SEO and GEO audit tool. 180+ checks based on Google Search Central, Core Web Vitals and Bing, plus AI search readiness, structured data, ads and analytics.">
   <DomainInput />
 
   <section class="features-section">
     <h2>What does the SEO & GEO Crawler check?</h2>
     <div class="features-grid">
       <div class="feature-card">
-        <h3>Technical SEO</h3>
-        <p>Validates sitemap.xml, robots.txt, canonical tags, HTTPS, HTTP status codes, and crawlability across all pages.</p>
+        <h3>Google Search Central<span class="card-basis card-basis-google">Google</span></h3>
+        <p>Canonicals, noindex and nosnippet, soft 404s, sitemaps, redirects, rich result requirements, site name, favicon and HTTPS &mdash; checked against Google&rsquo;s documentation and weighted 2.5&times;.</p>
       </div>
       <div class="feature-card">
-        <h3>On-Page Optimization</h3>
-        <p>Checks title tags, meta descriptions, heading hierarchy, image alt text, keyword usage, and content quality.</p>
+        <h3>Search Console issues<span class="card-basis card-basis-google">Google</span></h3>
+        <p>The problems Search Console reports &mdash; not indexed (404, soft 404, noindex, redirects, duplicates without canonical), sitemap errors, HTTPS, Core Web Vitals and rich results &mdash; found before Google lists them, with the fix for each.</p>
       </div>
       <div class="feature-card">
-        <h3>GEO / AI Readiness</h3>
-        <p>Evaluates llms.txt, structured data for AI citations, content citability, entity authority, and AI-friendly markup.</p>
+        <h3>Core Web Vitals<span class="card-basis card-basis-google">Google</span></h3>
+        <p>LCP, INP and CLS of the homepage from PageSpeed Insights, using real-user data from the Chrome UX Report when available and Lighthouse lab values otherwise.</p>
       </div>
       <div class="feature-card">
-        <h3>Performance</h3>
-        <p>Measures response times, page sizes, render-blocking resources, broken assets, and caching headers.</p>
+        <h3>Bing &amp; Copilot<span class="card-basis card-basis-bing">Bing</span></h3>
+        <p>Sitemap discovery and lastmod, noarchive/nocache for Copilot answers, Bing Webmaster Tools and Bingbot access &mdash; Copilot answers come from the Bing index.</p>
+      </div>
+      <div class="feature-card">
+        <h3>GEO / AI Readiness<span class="card-basis card-basis-ai">GEO</span></h3>
+        <p>AI crawler access (OpenAI, Perplexity, Claude, Apple, Gemini), llms.txt, citability, author entities and AI-friendly markup. Separate GEO score.</p>
+      </div>
+      <div class="feature-card">
+        <h3>On-Page &amp; Mobile</h3>
+        <p>Titles, descriptions, headings, image alt text, LCP image loading, viewport and zoom, readable font sizes and touch targets.</p>
+      </div>
+      <div class="feature-card">
+        <h3>Ads, AdSense &amp; Analytics</h3>
+        <p>ads.txt and publisher ID, consent (CMP, consent mode v2), Universal Analytics leftovers and duplicate tags &mdash; scored only when the site uses ads or tracking.</p>
       </div>
       <div class="feature-card">
         <h3>Security &amp; Accessibility</h3>
-        <p>Checks HTTPS enforcement, mixed content, CSP headers, ARIA roles, alt text, and keyboard navigation support.</p>
+        <p>HTTPS, mixed content, HSTS, security headers, language, landmarks and link text.</p>
       </div>
       <div class="feature-card">
         <h3>CI/CD Integration</h3>
-        <p>Run automated SEO checks in your deployment pipeline with our standalone Go CLI SDK. Fail builds on regressions.</p>
+        <p>Run the same checks in your deployment pipeline with the standalone Go CLI. Fail builds on regressions.</p>
       </div>
     </div>
   </section>
@@ -71,6 +83,19 @@ import DomainInput from '../components/DomainInput.astro';
     margin-bottom: 0.4rem;
     color: var(--text);
   }
+
+  .card-basis {
+    font-size: 0.6rem;
+    font-weight: 600;
+    padding: 0.05rem 0.35rem;
+    margin-left: 0.4rem;
+    border-radius: 3px;
+    border: 1px solid currentColor;
+    vertical-align: middle;
+  }
+  .card-basis-google { color: var(--green); background: var(--green-bg); }
+  .card-basis-bing { color: var(--blue); background: var(--blue-bg); }
+  .card-basis-ai { color: var(--accent-hover); background: var(--accent-subtle); }
 
   .feature-card p {
     font-size: 0.82rem;

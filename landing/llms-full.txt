@@ -58,7 +58,7 @@ seo-crawler --mode=full --start-cmd="npm run dev" --wait-for=http://localhost:30
 
 ```yaml
 - name: Run SEO audit
-  uses: booltools/booltools-seo-crawler@v0
+  uses: henosch/google-console-seo-geo@v0
   with:
     mode: full
     url: http://localhost:3000
@@ -154,7 +154,7 @@ POST /api/crawl
 ## Installation
 
 ```bash
-git clone https://github.com/booltools/booltools-seo-crawler.git
+git clone https://github.com/henosch/google-console-seo-geo.git
 cd booltools-seo-crawler
 go mod tidy
 cd web && npm install && cd ..
@@ -173,8 +173,8 @@ make web-dev    # Frontend on port 4321
 
 ## Links
 
-- Website: https://booltools.github.io/booltools-seo-crawler/
-- Source Code: https://github.com/booltools/booltools-seo-crawler
+- Website: https://henosch.github.io/google-console-seo-geo/
+- Source Code: https://github.com/henosch/google-console-seo-geo
 - GitHub Action: https://github.com/marketplace/actions/booltools-seo-crawler
 - License: MIT
 - Author: Booltools (https://github.com/booltools)

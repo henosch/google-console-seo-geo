@@ -82,7 +82,8 @@ func (c *AnalyticsChecker) Check(result crawler.CrawlResult) []valueobject.Audit
 		for _, tool := range info.tools {
 			allTools[tool] = true
 		}
-		for _, id := range append(append(gtagScriptID.FindAllStringSubmatch(page.HTML, -1), gtagConfigID.FindAllStringSubmatch(page.HTML, -1)...), gtmContainerID.FindAllStringSubmatch(page.HTML, -1)...) {
+		pageHTML := crawler.WithoutCodeSamples(page.HTML)
+		for _, id := range append(append(gtagScriptID.FindAllStringSubmatch(pageHTML, -1), gtagConfigID.FindAllStringSubmatch(pageHTML, -1)...), gtmContainerID.FindAllStringSubmatch(pageHTML, -1)...) {
 			allIDs[id[1]] = true
 		}
 	}
@@ -103,7 +104,9 @@ func (c *AnalyticsChecker) Check(result crawler.CrawlResult) []valueobject.Audit
 
 func inspectPage(page crawler.PageData) pageTracking {
 	info := pageTracking{page: page}
-	lower := strings.ToLower(page.HTML)
+	// Code samples (<pre>/<code>) show tracking snippets but do not run them.
+	html := crawler.WithoutCodeSamples(page.HTML)
+	lower := strings.ToLower(html)
 	for _, tool := range trackingTools {
 		for _, signature := range tool.signatures {
 			if strings.Contains(lower, signature) {
@@ -120,19 +123,19 @@ func inspectPage(page crawler.PageData) pageTracking {
 	}
 
 	info.gtm = strings.Contains(lower, "googletagmanager.com/gtm.js")
-	info.googleTag = strings.Contains(lower, "googletagmanager.com/gtag/js") || gtagConfigID.MatchString(page.HTML)
-	info.universalIDs = unique(universalAnalyticsID.FindAllString(page.HTML, -1))
-	info.consentPlatform = ads.DetectConsentPlatforms(page.HTML)
-	if location := consentDefault.FindStringIndex(page.HTML); location != nil {
-		end := min(len(page.HTML), location[1]+600)
-		info.consentDefault = page.HTML[location[0]:end]
+	info.googleTag = strings.Contains(lower, "googletagmanager.com/gtag/js") || gtagConfigID.MatchString(html)
+	info.universalIDs = unique(universalAnalyticsID.FindAllString(html, -1))
+	info.consentPlatform = ads.DetectConsentPlatforms(html)
+	if location := consentDefault.FindStringIndex(html); location != nil {
+		end := min(len(html), location[1]+600)
+		info.consentDefault = html[location[0]:end]
 	}
 
 	counts := map[string]int{}
-	for _, match := range gtagScriptID.FindAllStringSubmatch(page.HTML, -1) {
+	for _, match := range gtagScriptID.FindAllStringSubmatch(html, -1) {
 		counts["script "+match[1]]++
 	}
-	for _, match := range gtagConfigID.FindAllStringSubmatch(page.HTML, -1) {
+	for _, match := range gtagConfigID.FindAllStringSubmatch(html, -1) {
 		counts["config "+match[1]]++
 	}
 	for key, count := range counts {

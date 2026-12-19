@@ -35,7 +35,10 @@ type CrawlJob struct {
 	OnlyURLs       []string
 	ExcludeNoindex bool
 	URLMapper      []valueobject.URLMapping
-	CreatedAt      time.Time
+	// UsePageSpeed: query the PageSpeed Insights API for this job (decided per
+	// request; not persisted).
+	UsePageSpeed bool
+	CreatedAt    time.Time
 	UpdatedAt      time.Time
 	CompletedAt    *time.Time
 }
@@ -48,6 +51,7 @@ type CrawlJobOptions struct {
 	OnlyURLs       []string
 	ExcludeNoindex bool
 	URLMapper      []valueobject.URLMapping
+	UsePageSpeed   bool
 }
 
 func NewCrawlJob(options CrawlJobOptions) (*CrawlJob, error) {
@@ -61,6 +65,7 @@ func NewCrawlJob(options CrawlJobOptions) (*CrawlJob, error) {
 		OnlyURLs:       options.OnlyURLs,
 		ExcludeNoindex: options.ExcludeNoindex,
 		URLMapper:      options.URLMapper,
+		UsePageSpeed:   options.UsePageSpeed,
 		SeoScore:            valueobject.NewSeoScore(),
 		GeoScore:            valueobject.NewGeoScore(),
 		AgentReadinessScore: valueobject.NewAgentReadinessScore(),

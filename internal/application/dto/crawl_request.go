@@ -16,6 +16,8 @@ type CrawlRequest struct {
 	OnlyURLs       []string                 `json:"onlyURLs,omitempty"`
 	ExcludeNoindex bool                     `json:"excludeNoindex,omitempty"`
 	URLMapper      []valueobject.URLMapping `json:"urlMapper,omitempty"`
+	// UsePageSpeed is set by the server (client address / daily budget), never from JSON.
+	UsePageSpeed bool `json:"-"`
 }
 
 var blockedSchemes = map[string]bool{

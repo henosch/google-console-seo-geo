@@ -5,6 +5,7 @@ import (
 	"github.com/booltools/booltools-seo-crawler/internal/infrastructure/analyzer/rules/accessibility"
 	"github.com/booltools/booltools-seo-crawler/internal/infrastructure/analyzer/rules/ads"
 	"github.com/booltools/booltools-seo-crawler/internal/infrastructure/analyzer/rules/analytics"
+	"github.com/booltools/booltools-seo-crawler/internal/infrastructure/analyzer/rules/bing"
 	"github.com/booltools/booltools-seo-crawler/internal/infrastructure/analyzer/rules/agent_readiness"
 	"github.com/booltools/booltools-seo-crawler/internal/infrastructure/analyzer/rules/content"
 	"github.com/booltools/booltools-seo-crawler/internal/infrastructure/analyzer/rules/duplicate_content"
@@ -44,6 +45,8 @@ func NewSiteAnalyzer() *SiteAnalyzer {
 	registry.RegisterPageChecker(&content.ContentQualityChecker{})
 	registry.RegisterPageChecker(&technical.CanonicalChecker{})
 	registry.RegisterPageChecker(&technical.MetaRobotsChecker{})
+	registry.RegisterPageChecker(&technical.SnippetControlsChecker{})
+	registry.RegisterPageChecker(&technical.JSContentChecker{})
 	registry.RegisterPageChecker(&technical.HTTPStatusChecker{})
 	registry.RegisterPageChecker(&technical.CrawlDepthChecker{})
 	registry.RegisterPageChecker(&links.InternalLinkChecker{})
@@ -51,6 +54,7 @@ func NewSiteAnalyzer() *SiteAnalyzer {
 	registry.RegisterPageChecker(&performance.PageSpeedChecker{})
 	registry.RegisterPageChecker(&performance.ResourceChecker{})
 	registry.RegisterPageChecker(&structured_data.JsonLdChecker{})
+	registry.RegisterPageChecker(&structured_data.RichResultsChecker{})
 	registry.RegisterPageChecker(&security.HTTPSChecker{})
 	registry.RegisterPageChecker(&security.SecurityHeaderChecker{})
 	registry.RegisterPageChecker(&accessibility.AccessibilityChecker{})
@@ -81,6 +85,12 @@ func NewSiteAnalyzer() *SiteAnalyzer {
 	registry.RegisterSiteChecker(&agent_readiness.BotControlChecker{})
 	registry.RegisterSiteChecker(&agent_readiness.ProtocolChecker{})
 	registry.RegisterSiteChecker(&agent_readiness.CommerceChecker{})
+	registry.RegisterSiteChecker(&links.IndexFileLinkChecker{})
+	registry.RegisterSiteChecker(&technical.Soft404Checker{})
+	registry.RegisterSiteChecker(&structured_data.SiteIdentityChecker{})
+	registry.RegisterSiteChecker(&performance.CoreWebVitalsChecker{})
+	registry.RegisterSiteChecker(&bing.BingChecker{})
+	registry.RegisterSiteChecker(&mobile.FontSizeChecker{})
 	registry.RegisterSiteChecker(&ads.AdsChecker{})
 	registry.RegisterSiteChecker(&analytics.AnalyticsChecker{})
 

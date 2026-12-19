@@ -34,6 +34,7 @@ const CATEGORIES = {
   agent_readiness:       { label: 'Agent Readiness',      slug: 'agent-readiness' },
   ads:                   { label: 'Ads & AdSense',         slug: 'ads-adsense' },
   analytics:             { label: 'Analytics & Tracking',  slug: 'analytics-tracking' },
+  bing:                  { label: 'Bing & Copilot',        slug: 'bing-copilot' },
 };
 
 // Rules come from the backend manifest, so the landing docs cannot drift from it.
@@ -66,7 +67,7 @@ function escapeHtml(text) {
     .replace(/"/g, '&quot;');
 }
 
-const OG_IMAGE_URL = 'https://raw.githubusercontent.com/booltools/booltools-seo-crawler/master/web/public/screenshots/home.png';
+const OG_IMAGE_URL = 'https://raw.githubusercontent.com/henosch/google-console-seo-geo/master/web/public/screenshots/home.png';
 const TWITTER_SITE = '@booltools';
 const COPYRIGHT_YEAR = new Date().getFullYear();
 const LAST_UPDATED_ISO = new Date().toISOString().split('T')[0];
@@ -218,7 +219,7 @@ function buildCopyScript() {
 }
 
 function buildPageHead(title, description, canonicalPath, cssPath, jsonLd) {
-  const baseUrl = 'https://booltools.github.io/booltools-seo-crawler';
+  const baseUrl = 'https://henosch.github.io/google-console-seo-geo';
   const fullUrl = `${baseUrl}/${canonicalPath}`;
   const fullTitle = `${escapeHtml(title)} — Booltools`;
   const escapedDescription = escapeHtml(description);
@@ -255,7 +256,7 @@ function buildHeader(backPath) {
   return `<body>
   <header class="docs-header">
     <a href="${backPath}" class="logo"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg> <span>Booltools SEO Crawler</span></a>
-    <a href="https://github.com/booltools/booltools-seo-crawler" class="back-link" target="_blank" rel="noopener noreferrer">GitHub</a>
+    <a href="https://github.com/henosch/google-console-seo-geo" class="back-link" target="_blank" rel="noopener noreferrer">GitHub</a>
   </header>`;
 }
 
@@ -267,7 +268,7 @@ function generateCategoryPage(categoryKey) {
   const description = `Browse all ${rules.length} ${catInfo.label} audit rules in the Booltools SEO Crawler. Each rule includes severity, description, examples, and an AI-agent fix snippet.`;
   const sidebar = buildSidebar(catInfo.slug, null, '..');
 
-  const baseUrl = 'https://booltools.github.io/booltools-seo-crawler';
+  const baseUrl = 'https://henosch.github.io/google-console-seo-geo';
   const canonicalPath = `docs/rules/${catInfo.slug}.html`;
   const jsonLd = {
     '@context': 'https://schema.org',
@@ -344,7 +345,7 @@ function generateRulePage(rule, categoryKey) {
   const description = `${escapeHtml(desc.short)} Learn what this rule checks, why it matters, and how to fix it with examples and an AI-agent snippet.`;
   const sidebar = buildSidebar(catInfo.slug, rule.key, '../..');
 
-  const baseUrl = 'https://booltools.github.io/booltools-seo-crawler';
+  const baseUrl = 'https://henosch.github.io/google-console-seo-geo';
   const canonicalPath = `docs/rules/${catInfo.slug}/${rule.key}.html`;
   const jsonLd = {
     '@context': 'https://schema.org',

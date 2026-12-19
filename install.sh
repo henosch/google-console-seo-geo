@@ -10,8 +10,10 @@
 #   1. asks which reverse proxy you use (Caddy / Apache / none)
 #   2. asks for domain, public path (/ or e.g. /seo), access protection
 #   3. writes docker-compose.override.yml (BASE_PATH / SITE_URL build args)
-#   4. builds + starts the container (ports bound to 127.0.0.1 only)
-#   5. writes the proxy config, validates it, backs up what it changes, reloads the proxy
+#   4. optional: writes seo-crawler.env with a PageSpeed Insights API key
+#      (Core Web Vitals; git-ignored, mode 600)
+#   5. builds + starts the container (ports bound to 127.0.0.1 only)
+#   6. writes the proxy config, validates it, backs up what it changes, reloads the proxy
 #
 # Presets: every answer can be preset with an environment variable, it then becomes
 # the default of the question (or the answer, with --yes). Keep your real values in
@@ -28,8 +30,15 @@
 #   SEO_APACHE_ACCESS_FILE         (file with your own Require/Auth lines, replaces the generated ones)
 #   SEO_APACHE_CSP=y|n             (app specific Content-Security-Policy, allows Google Fonts)
 #   SEO_APACHE_MODSEC_FIX=y|n      (disable ModSecurity rule 200002 for the API only)
+#   SEO_PAGESPEED=y|n              (configure PageSpeed Insights / Core Web Vitals)
+#   SEO_PAGESPEED_KEEP=y|n         (keep an existing seo-crawler.env, default y)
+#   SEO_PAGESPEED_API_KEY          (only for --yes; otherwise the key is asked hidden)
+#   SEO_PAGESPEED_LIMIT            (PageSpeed crawls per day for outside clients, default 3)
+#   SEO_PAGESPEED_UNLIMITED_CIDRS  (extra unlimited ranges; LAN/private ranges always are)
+#   SEO_PAGESPEED_UNLIMITED_HOSTS  (host names whose IPs are unlimited, e.g. your DynDNS name)
 #
 # Passwords are never read by this script: htpasswd / caddy hash-password prompt you directly.
+# The PageSpeed key is read without echo and only written to seo-crawler.env, never printed.
 set -euo pipefail
 
 # apache2ctl, a2enmod etc. live in sbin, which is often not in a normal user's PATH
@@ -85,6 +94,15 @@ ask() { # ask VAR "en" "de" [default]
     read -r -p "$prompt: " reply || true
   fi
   printf -v "$var" '%s' "$reply"
+}
+
+ask_optional() { # ask_optional VAR "en" "de" [default]: like ask, but --yes also takes an empty default
+  if [ "$ASSUME_YES" = 1 ]; then
+    printf '%s: %s\n' "$(t "$2" "$3")" "${4:-}"
+    printf -v "$1" '%s' "${4:-}"
+    return 0
+  fi
+  ask "$@"
 }
 
 ask_required() { # ask_required VAR "en" "de" [default]
@@ -282,6 +300,81 @@ if [ "$WRITE_OVERRIDE" = 1 ]; then
 elif ! grep -qE "BASE_PATH:[[:space:]]*\"?$BASE_PATH\"?[[:space:]]*$" "$REPO_DIR/docker-compose.override.yml"; then
   warn "Kept the existing override. Make sure it sets BASE_PATH=$BASE_PATH." \
     "Bestehende Override-Datei behalten. Sie muss BASE_PATH=$BASE_PATH setzen."
+fi
+
+# ---------------------------------------------------------------- PageSpeed
+echo
+say "== Step 1b: PageSpeed Insights (Core Web Vitals, optional)" "== Schritt 1b: PageSpeed Insights (Core Web Vitals, optional)"
+say "With a free Google API key the report shows LCP, INP and CLS of the homepage." \
+  "Mit einem kostenlosen Google-API-Key zeigt der Report LCP, INP und CLS der Startseite."
+ENV_FILE="$REPO_DIR/seo-crawler.env"
+WRITE_ENV=1
+if [ -e "$ENV_FILE" ] && [ "$DRY_RUN" = 0 ]; then
+  if grep -qE '^PAGESPEED_API_KEY=.+' "$ENV_FILE"; then
+    key_state="$(t 'a PageSpeed key is set' 'ein PageSpeed-Key ist gesetzt')"
+  else
+    key_state="$(t 'no PageSpeed key' 'kein PageSpeed-Key')"
+  fi
+  if yesno "seo-crawler.env exists ($key_state). Keep it?" "seo-crawler.env existiert ($key_state). Behalten?" "${SEO_PAGESPEED_KEEP:-y}"; then
+    WRITE_ENV=0
+  fi
+fi
+if [ "$WRITE_ENV" = 1 ]; then
+  pagespeed_default=n
+  [ -n "${SEO_PAGESPEED_API_KEY:-}" ] && pagespeed_default=y
+  if yesno "Use PageSpeed Insights (needs an API key from console.cloud.google.com)?" \
+    "PageSpeed Insights nutzen (braucht einen API-Key von console.cloud.google.com)?" "${SEO_PAGESPEED:-$pagespeed_default}"; then
+    PAGESPEED_KEY="${SEO_PAGESPEED_API_KEY:-}"
+    while [ -z "$PAGESPEED_KEY" ]; do
+      [ "$ASSUME_YES" = 1 ] && die "--yes: SEO_PAGESPEED_API_KEY is not set." "--yes: SEO_PAGESPEED_API_KEY ist nicht gesetzt."
+      read -r -s -p "$(t 'API key (input hidden)' 'API-Key (Eingabe unsichtbar)'): " PAGESPEED_KEY || true
+      echo
+    done
+    [[ $PAGESPEED_KEY =~ ^[A-Za-z0-9_-]{20,}$ ]] || warn "The key looks unusual; check it if the Core Web Vitals stay empty." \
+      "Der Key sieht ungewöhnlich aus; prüfen, falls die Core Web Vitals leer bleiben."
+    say "Outside clients share a daily PageSpeed budget; LAN and private networks are always unlimited." \
+      "Externe Clients teilen sich ein Tageskontingent; LAN und private Netze sind immer unbegrenzt."
+    while :; do
+      ask_optional PAGESPEED_LIMIT "PageSpeed crawls per day for outside clients (empty = unlimited)" \
+        "PageSpeed-Crawls pro Tag für externe Clients (leer = unbegrenzt)" "${SEO_PAGESPEED_LIMIT-3}"
+      [[ -z $PAGESPEED_LIMIT || $PAGESPEED_LIMIT =~ ^[0-9]+$ ]] && break
+      [ "$ASSUME_YES" = 1 ] && die "Invalid SEO_PAGESPEED_LIMIT." "Ungültiges SEO_PAGESPEED_LIMIT."
+      warn "Enter a number." "Bitte eine Zahl eingeben."
+    done
+    PAGESPEED_CIDRS="${SEO_PAGESPEED_UNLIMITED_CIDRS-$ALLOW_IPS}"
+    ask_optional PAGESPEED_CIDRS "Extra unlimited IP ranges (CIDR, optional)" "Weitere unbegrenzte IP-Bereiche (CIDR, optional)" "$PAGESPEED_CIDRS"
+    PAGESPEED_HOSTS="${SEO_PAGESPEED_UNLIMITED_HOSTS:-}"
+    ask_optional PAGESPEED_HOSTS "Unlimited host names, e.g. your DynDNS name (optional)" \
+      "Unbegrenzte Hostnamen, z.B. dein DynDNS-Name (optional)" "$PAGESPEED_HOSTS"
+    ENV_TARGET="$ENV_FILE"
+    [ "$DRY_RUN" = 1 ] && ENV_TARGET="$TMP/seo-crawler.env"
+    (
+      umask 077
+      {
+        echo "# Generated by install.sh (git-ignored; contains your API key, never commit it)"
+        if [ "$DRY_RUN" = 1 ]; then
+          echo "PAGESPEED_API_KEY=<hidden in dry-run>"
+        else
+          printf 'PAGESPEED_API_KEY=%s\n' "$PAGESPEED_KEY"
+        fi
+        echo "PAGESPEED_EXTERNAL_DAILY_LIMIT=$PAGESPEED_LIMIT"
+        echo "PAGESPEED_UNLIMITED_CIDRS=$PAGESPEED_CIDRS"
+        echo "PAGESPEED_UNLIMITED_HOSTS=$PAGESPEED_HOSTS"
+      } >"$ENV_TARGET"
+    )
+    unset PAGESPEED_KEY
+    if [ "$DRY_RUN" = 1 ]; then
+      mkdir -p "$OUT_DIR"
+      cp "$ENV_TARGET" "$OUT_DIR/seo-crawler.env"
+      say "[dry-run] wrote $OUT_DIR/seo-crawler.env (key not included)" "[dry-run] geschrieben: $OUT_DIR/seo-crawler.env (ohne Key)"
+    else
+      chmod 600 "$ENV_FILE"
+      say "wrote $ENV_FILE (mode 600)" "geschrieben: $ENV_FILE (Rechte 600)"
+    fi
+  else
+    say "Without PageSpeed the Core Web Vitals rules are skipped; everything else works." \
+      "Ohne PageSpeed werden die Core-Web-Vitals-Regeln übersprungen; alles andere läuft."
+  fi
 fi
 
 echo

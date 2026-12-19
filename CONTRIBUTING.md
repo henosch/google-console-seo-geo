@@ -14,7 +14,7 @@ Thank you for your interest in contributing! This guide will help you get starte
 
 ```bash
 # Clone the repository
-git clone https://github.com/booltools/booltools-seo-crawler.git
+git clone https://github.com/henosch/google-console-seo-geo.git
 cd booltools-seo-crawler
 
 # Install Go dependencies

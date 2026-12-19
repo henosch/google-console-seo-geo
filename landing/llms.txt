@@ -4,13 +4,13 @@
 
 ## Documentation
 
-- [Getting Started](https://booltools.github.io/booltools-seo-crawler/docs/getting-started.html): Installation and setup guide
-- [Web UI Guide](https://booltools.github.io/booltools-seo-crawler/docs/web-ui.html): Using the web interface
-- [CI/CD SDK](https://booltools.github.io/booltools-seo-crawler/docs/sdk.html): Integrate SEO checks into deployment pipelines
-- [Rules Reference](https://booltools.github.io/booltools-seo-crawler/docs/rules.html): All 130+ audit rules with examples
-- [Rule Presets](https://booltools.github.io/booltools-seo-crawler/docs/presets.html): Pre-configured rule sets for different site types
-- [API Reference](https://booltools.github.io/booltools-seo-crawler/docs/api.html): REST API endpoints
-- [Localhost Crawling](https://booltools.github.io/booltools-seo-crawler/docs/localhost.html): Testing local development servers
+- [Getting Started](https://henosch.github.io/google-console-seo-geo/docs/getting-started.html): Installation and setup guide
+- [Web UI Guide](https://henosch.github.io/google-console-seo-geo/docs/web-ui.html): Using the web interface
+- [CI/CD SDK](https://henosch.github.io/google-console-seo-geo/docs/sdk.html): Integrate SEO checks into deployment pipelines
+- [Rules Reference](https://henosch.github.io/google-console-seo-geo/docs/rules.html): All 130+ audit rules with examples
+- [Rule Presets](https://henosch.github.io/google-console-seo-geo/docs/presets.html): Pre-configured rule sets for different site types
+- [API Reference](https://henosch.github.io/google-console-seo-geo/docs/api.html): REST API endpoints
+- [Localhost Crawling](https://henosch.github.io/google-console-seo-geo/docs/localhost.html): Testing local development servers
 
 ## Key Features
 
@@ -31,6 +31,6 @@
 
 ## Links
 
-- Source Code: https://github.com/booltools/booltools-seo-crawler
+- Source Code: https://github.com/henosch/google-console-seo-geo
 - GitHub Action: https://github.com/marketplace/actions/booltools-seo-crawler
 - License: MIT
