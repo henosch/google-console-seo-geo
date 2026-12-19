@@ -137,3 +137,19 @@ jobs:
         run: >-
           go run ./cmd/seo-crawler --mode=static --dir=./landing --fail-on=high
           --ignore=uses_https,hsts_header,http_status_ok,ttfb,compression,page_size,crawl_depth,security_xcto,security_xfo,security_csp,security_referrer,security_permissions,security_server_disclosure
+
+  action:
+    name: GitHub Action (start-cmd with spaces)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./
+        with:
+          mode: full
+          url: http://localhost:3000
+          start-cmd: "python3 -m http.server 3000 --directory landing"
+          wait-for: http://localhost:3000
+          max-pages: "5"
+          fail-on: critical
+          ignore: uses_https

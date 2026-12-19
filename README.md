@@ -390,7 +390,7 @@ seo-crawler --mode=full --url=http://localhost:3000 \
   --wait-timeout=90s
 ```
 
-If a dev server keeps running after the scan, stop it yourself before the next run.
+The servers are stopped automatically after the scan.
 
 ### GitHub Actions
 
@@ -447,7 +447,7 @@ jobs:
 
 **Example 3: frontend and backend, with a report to download**
 
-Start the servers in their own steps (the `&` keeps them running), then scan. Uses the layout from [Multiple Servers](#multiple-servers); with only one server, remove the backend step and its `curl` line.
+Start the servers in their own steps (the `&` keeps them running), then scan. Uses the layout from [Multiple Servers](#multiple-servers); with only one server, remove the backend step and its `curl` line. For a single server the action can also start it itself: `start-cmd: "npm run dev"` and `wait-for: http://localhost:3000`.
 
 ```yaml
 name: SEO Audit

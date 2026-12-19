@@ -5,6 +5,23 @@ Versions follow [Semantic Versioning](https://semver.org/); every release is pub
 tag (`monzal/google-console-seo-geo:<version>`, plus `latest`) and a GitHub release with the
 CI/CD CLI binaries. The running version is shown in the footer of the web UI and in `/api/health`.
 
+## [1.0.1] — 2026-12-19
+
+### CI/CD CLI and GitHub Action
+
+- Fixed the GitHub Action failing with a configuration error when an input contains spaces, such as
+  `start-cmd: "npm run dev"`.
+- Servers started with `start_cmd` / `--start-cmd` are now stopped completely after the scan and on
+  Ctrl+C, including the processes they started themselves (npm → node).
+- The GitHub Action stops with an error when the CLI download fails.
+
+### Documentation
+
+- README: CLI installation, `custom.env` with plain `docker run`, complete examples for the config
+  file, multiple servers and GitHub Actions.
+
+No changes to the web app; the Docker image only carries the new version number.
+
 ## [1.0.0] — 2026-12-19
 
 First release of the standalone Docker image.

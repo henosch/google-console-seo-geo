@@ -80,79 +80,71 @@ runs:
   steps:
     - name: Download SEO Crawler SDK
       shell: bash
+      env:
+        INPUT_VERSION: ${{ inputs.version }}
       run: |
-        if [ "${{ inputs.version }}" = "latest" ]; then
-          DOWNLOAD_URL="https://github.com/henosch/google-console-seo-geo/releases/latest/download/seo-crawler-linux-amd64"
+        BASE_URL="https://github.com/henosch/google-console-seo-geo/releases"
+        if [ "$INPUT_VERSION" = "latest" ]; then
+          DOWNLOAD_URL="$BASE_URL/latest/download/seo-crawler-linux-amd64"
         else
-          DOWNLOAD_URL="https://github.com/henosch/google-console-seo-geo/releases/download/${{ inputs.version }}/seo-crawler-linux-amd64"
+          DOWNLOAD_URL="$BASE_URL/download/$INPUT_VERSION/seo-crawler-linux-amd64"
         fi
-        curl -sL "$DOWNLOAD_URL" -o "${{ github.action_path }}/seo-crawler"
-        chmod +x "${{ github.action_path }}/seo-crawler"
+        curl -fsSL --retry 3 "$DOWNLOAD_URL" -o "$RUNNER_TEMP/seo-crawler"
+        chmod +x "$RUNNER_TEMP/seo-crawler"
 
     - name: Run SEO Audit
       id: audit
       shell: bash
+      env:
+        INPUT_MODE: ${{ inputs.mode }}
+        INPUT_URL: ${{ inputs.url }}
+        INPUT_DIR: ${{ inputs.dir }}
+        INPUT_FAIL_ON: ${{ inputs.fail-on }}
+        INPUT_IGNORE: ${{ inputs.ignore }}
+        INPUT_ONLY: ${{ inputs.only }}
+        INPUT_START_CMD: ${{ inputs.start-cmd }}
+        INPUT_WAIT_FOR: ${{ inputs.wait-for }}
+        INPUT_WAIT_TIMEOUT: ${{ inputs.wait-timeout }}
+        INPUT_MAX_PAGES: ${{ inputs.max-pages }}
+        INPUT_PORT: ${{ inputs.port }}
+        INPUT_EXCLUDE_URLS: ${{ inputs.exclude-urls }}
+        INPUT_ONLY_URLS: ${{ inputs.only-urls }}
+        INPUT_FORMAT: ${{ inputs.format }}
+        INPUT_OUTPUT: ${{ inputs.output }}
+        INPUT_EXCLUDE_NOINDEX: ${{ inputs.exclude-noindex }}
       run: |
-        ARGS="--mode=${{ inputs.mode }}"
+        # An array keeps values with spaces together (start-cmd: "npm run dev").
+        ARGS=()
+        add() { if [ -n "$2" ]; then ARGS+=("--$1=$2"); fi; }
+        add mode "$INPUT_MODE"
+        add url "$INPUT_URL"
+        add dir "$INPUT_DIR"
+        add fail-on "$INPUT_FAIL_ON"
+        add ignore "$INPUT_IGNORE"
+        add only "$INPUT_ONLY"
+        add start-cmd "$INPUT_START_CMD"
+        add wait-for "$INPUT_WAIT_FOR"
+        add wait-timeout "$INPUT_WAIT_TIMEOUT"
+        add max-pages "$INPUT_MAX_PAGES"
+        add port "$INPUT_PORT"
+        add exclude-urls "$INPUT_EXCLUDE_URLS"
+        add only-urls "$INPUT_ONLY_URLS"
+        add format "$INPUT_FORMAT"
+        add output "$INPUT_OUTPUT"
+        if [ "$INPUT_EXCLUDE_NOINDEX" = "true" ]; then ARGS+=(--exclude-noindex); fi
 
-        if [ -n "${{ inputs.url }}" ]; then
-          ARGS="$ARGS --url=${{ inputs.url }}"
-        fi
-        if [ -n "${{ inputs.dir }}" ]; then
-          ARGS="$ARGS --dir=${{ inputs.dir }}"
-        fi
-        if [ -n "${{ inputs.fail-on }}" ]; then
-          ARGS="$ARGS --fail-on=${{ inputs.fail-on }}"
-        fi
-        if [ -n "${{ inputs.ignore }}" ]; then
-          ARGS="$ARGS --ignore=${{ inputs.ignore }}"
-        fi
-        if [ -n "${{ inputs.only }}" ]; then
-          ARGS="$ARGS --only=${{ inputs.only }}"
-        fi
-        if [ -n "${{ inputs.start-cmd }}" ]; then
-          ARGS="$ARGS --start-cmd=${{ inputs.start-cmd }}"
-        fi
-        if [ -n "${{ inputs.wait-for }}" ]; then
-          ARGS="$ARGS --wait-for=${{ inputs.wait-for }}"
-        fi
-        if [ -n "${{ inputs.wait-timeout }}" ]; then
-          ARGS="$ARGS --wait-timeout=${{ inputs.wait-timeout }}"
-        fi
-        if [ -n "${{ inputs.max-pages }}" ]; then
-          ARGS="$ARGS --max-pages=${{ inputs.max-pages }}"
-        fi
-        if [ -n "${{ inputs.port }}" ]; then
-          ARGS="$ARGS --port=${{ inputs.port }}"
-        fi
-        if [ "${{ inputs.exclude-noindex }}" = "true" ]; then
-          ARGS="$ARGS --exclude-noindex"
-        fi
-        if [ -n "${{ inputs.exclude-urls }}" ]; then
-          ARGS="$ARGS --exclude-urls=${{ inputs.exclude-urls }}"
-        fi
-        if [ -n "${{ inputs.only-urls }}" ]; then
-          ARGS="$ARGS --only-urls=${{ inputs.only-urls }}"
-        fi
-        if [ -n "${{ inputs.format }}" ]; then
-          ARGS="$ARGS --format=${{ inputs.format }}"
-        fi
-        if [ -n "${{ inputs.output }}" ]; then
-          ARGS="$ARGS --output=${{ inputs.output }}"
-        fi
+        # Write to a file: $(...) would wait for servers that keep the output open.
+        LOG="$RUNNER_TEMP/seo-crawler.log"
+        EXIT_CODE=0
+        "$RUNNER_TEMP/seo-crawler" "${ARGS[@]}" >"$LOG" 2>&1 || EXIT_CODE=$?
+        cat "$LOG"
 
-        set +e
-        OUTPUT=$(${{ github.action_path }}/seo-crawler $ARGS 2>&1)
-        EXIT_CODE=$?
-        set -e
+        PASSED=$(grep -oP 'Passed: \K[0-9]+' "$LOG" | tail -1 || true)
+        ISSUES=$(grep -oP 'Issues: \K[0-9]+' "$LOG" | tail -1 || true)
+        {
+          echo "passed=${PASSED:-0}"
+          echo "issues=${ISSUES:-0}"
+          echo "exit_code=$EXIT_CODE"
+        } >> "$GITHUB_OUTPUT"
 
-        echo "$OUTPUT"
-
-        PASSED=$(echo "$OUTPUT" | grep -oP 'Passed: \K[0-9]+' || echo "0")
-        ISSUES=$(echo "$OUTPUT" | grep -oP 'Issues: \K[0-9]+' || echo "0")
-
-        echo "passed=$PASSED" >> $GITHUB_OUTPUT
-        echo "issues=$ISSUES" >> $GITHUB_OUTPUT
-        echo "exit_code=$EXIT_CODE" >> $GITHUB_OUTPUT
-
-        exit $EXIT_CODE
+        exit "$EXIT_CODE"

@@ -6,8 +6,10 @@ import (
 	"net/http"
 	"os"
 	"os/exec"
+	"os/signal"
 	"runtime"
 	"strings"
+	"syscall"
 	"time"
 
 	"github.com/henosch/google-console-seo-geo/internal/infrastructure/analyzer"
@@ -34,6 +36,12 @@ func (scanner *LiveScanner) Scan(config Config) (*ScanResult, error) {
 		extraEnv = append(extraEnv, fmt.Sprintf("PORT=%d", config.Port))
 	}
 
+	// The servers run in their own process group, so Ctrl+C does not reach them:
+	// stop them here before exiting.
+	interrupted := make(chan os.Signal, 1)
+	signal.Notify(interrupted, os.Interrupt, syscall.SIGTERM)
+	defer signal.Stop(interrupted)
+
 	for _, command := range config.StartCmd {
 		process, err := startServerProcess(command, extraEnv)
 		if err != nil {
@@ -42,7 +50,17 @@ func (scanner *LiveScanner) Scan(config Config) (*ScanResult, error) {
 		}
 		serverProcesses = append(serverProcesses, process)
 	}
+	scanDone := make(chan struct{})
 	defer stopAllServerProcesses(serverProcesses)
+	defer close(scanDone)
+	go func() {
+		select {
+		case <-interrupted:
+			stopAllServerProcesses(serverProcesses)
+			os.Exit(130)
+		case <-scanDone:
+		}
+	}()
 
 	for _, waitURL := range config.WaitFor {
 		fmt.Fprintf(os.Stderr, "Waiting for server at %s...\n", waitURL)
@@ -112,6 +130,7 @@ func startServerProcess(command string, extraEnv []string) (*exec.Cmd, error) {
 
 	cmd.Stdout = os.Stderr
 	cmd.Stderr = os.Stderr
+	isolateProcess(cmd)
 
 	if len(extraEnv) > 0 {
 		cmd.Env = append(os.Environ(), extraEnv...)
@@ -129,8 +148,7 @@ func stopServerProcess(cmd *exec.Cmd) {
 		return
 	}
 	fmt.Fprintf(os.Stderr, "Stopping server (PID %d)...\n", cmd.Process.Pid)
-	cmd.Process.Kill()
-	cmd.Wait()
+	killProcessTree(cmd)
 }
 
 func stopAllServerProcesses(processes []*exec.Cmd) {
